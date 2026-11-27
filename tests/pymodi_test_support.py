@@ -35,6 +35,22 @@ class SupportFunctionsTests(unittest.TestCase):
         version = pymodi.get_version()
         self.assertIsNotNone(version)
 
+    def test_check_file_signature_invalid_filename(self):
+        """Tests the check_file_signature function with invalid filename values."""
+        with self.assertRaises(TypeError):
+            pymodi.check_file_signature(None)
+
+        with self.assertRaises(RuntimeError):
+            pymodi.check_file_signature("\ud800\x00")
+
+    def test_open_invalid_filename(self):
+        """Tests the open function with invalid filename values."""
+        with self.assertRaises(TypeError):
+            pymodi.open(None)
+
+        with self.assertRaises(RuntimeError):
+            pymodi.open("\ud800\x00")
+
     def test_check_file_signature(self):
         """Tests the check_file_signature function."""
         test_source = getattr(unittest, "source", None)

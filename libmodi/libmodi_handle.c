@@ -1049,6 +1049,7 @@ int libmodi_handle_open_wide(
 
 			goto on_error;
 		}
+		filename = info_plist_path;
 	}
 	else
 	{
@@ -1844,7 +1845,7 @@ int libmodi_internal_handle_open_band_data_files_file_io_pool(
 			if( libmodi_bands_data_handle_append_segment(
 			     internal_handle->bands_data_handle,
 			     file_io_handle_index,
-			     0,
+			     (off64_t) band_data_size,
 			     sparse_band_data_size,
 			     LIBFDATA_RANGE_FLAG_IS_SPARSE,
 			     error ) != 1 )
@@ -1880,6 +1881,7 @@ int libmodi_internal_handle_open_band_data_file(
 
 	libbfio_handle_t *file_io_handle = NULL;
 	char *bands_file_path            = NULL;
+	const char *data_filename        = NULL;
 	static char *function            = "libmodi_internal_handle_open_band_data_file";
 	size_t bands_file_path_size      = 0;
 	size_t filename_length           = 0;
@@ -1914,15 +1916,22 @@ int libmodi_internal_handle_open_band_data_file(
 
 		goto on_error;
 	}
+	data_filename = filename;
+
+	while( ( *data_filename == '0' )
+	    && ( *( data_filename + 1 ) != 0 ) )
+	{
+		data_filename++;
+	}
 	filename_length = narrow_string_length(
-	                   filename );
+	                   data_filename );
 
 	if( libcpath_path_join(
 	     &bands_file_path,
 	     &bands_file_path_size,
 	     (char *) internal_handle->bands_directory_path,
 	     internal_handle->bands_directory_path_size - 1,
-	     filename,
+	     data_filename,
 	     filename_length,
 	     error ) != 1 )
 	{
@@ -1987,7 +1996,7 @@ int libmodi_internal_handle_open_band_data_file(
 		if( libbfio_file_set_name(
 		     file_io_handle,
 		     bands_file_path,
-		     bands_file_path_size,
+		     bands_file_path_size - 1,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
@@ -2066,6 +2075,7 @@ int libmodi_internal_handle_open_band_data_file_wide(
 
 	libbfio_handle_t *file_io_handle = NULL;
 	wchar_t *bands_file_path         = NULL;
+	const wchar_t *data_filename     = NULL;
 	static char *function            = "libmodi_internal_handle_open_band_data_file_wide";
 	size_t bands_file_path_size      = 0;
 	size_t filename_length           = 0;
@@ -2111,15 +2121,22 @@ int libmodi_internal_handle_open_band_data_file_wide(
 
 		goto on_error;
 	}
+	data_filename = filename;
+
+	while( ( *data_filename == (wchar_t) '0' )
+	    && ( *( data_filename + 1 ) != 0 ) )
+	{
+		data_filename++;
+	}
 	filename_length = wide_string_length(
-	                   filename );
+	                   data_filename );
 
 	if( libcpath_path_join_wide(
 	     &bands_file_path,
 	     &bands_file_path_size,
 	     (wchar_t *) internal_handle->bands_directory_path,
 	     internal_handle->bands_directory_path_size - 1,
-	     filename,
+	     data_filename,
 	     filename_length,
 	     error ) != 1 )
 	{
@@ -2183,7 +2200,7 @@ int libmodi_internal_handle_open_band_data_file_wide(
 		if( libbfio_file_set_name_wide(
 		     file_io_handle,
 		     bands_file_path,
-		     bands_file_path_size,
+		     bands_file_path_size - 1,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
@@ -3093,6 +3110,7 @@ int libmodi_internal_handle_open_read_udif_image(
 	libmodi_udif_xml_plist_t *udif_xml_plist            = NULL;
 	static char *function                               = "libmodi_internal_handle_open_read_udif_image";
 	uint64_t last_block_entry_sector                    = 0;
+	off64_t segment_offset                              = 0;
 	uint32_t compressed_entry_type                      = 0;
 	uint32_t segment_flags                              = 0;
 	int block_table_entry_index                         = 0;
@@ -3100,6 +3118,7 @@ int libmodi_internal_handle_open_read_udif_image(
 	int number_of_block_table_entries                   = 0;
 	int number_of_block_tables                          = 0;
 	int result                                          = 0;
+	int segment_file_index                              = 0;
 
 	if( internal_handle == NULL )
 	{
@@ -3317,7 +3336,7 @@ int libmodi_internal_handle_open_read_udif_image(
 						break;
 					}
 					if( ( block_table_entry->number_of_sectors == 0 )
-					 || ( block_table_entry->number_of_sectors > ( (uint64_t) INT64_MAX / 512 ) ) )
+					 || ( block_table_entry->number_of_sectors > ( ( (uint64_t) INT64_MAX / 512 ) - last_block_entry_sector ) ) )
 					{
 						libcerror_error_set(
 						 error,
@@ -3377,16 +3396,22 @@ int libmodi_internal_handle_open_read_udif_image(
 
 							goto on_error;
 						}
-						segment_flags = LIBFDATA_RANGE_FLAG_IS_COMPRESSED;
+						segment_file_index = 0;
+						segment_offset     = (off64_t) block_table_entry->data_offset;
+						segment_flags      = LIBFDATA_RANGE_FLAG_IS_COMPRESSED;
 					}
 					else if( ( block_table_entry->type == 0x00000000UL )
 					      || ( block_table_entry->type == 0x00000002UL ) )
 					{
-						segment_flags = LIBFDATA_RANGE_FLAG_IS_SPARSE;
+						segment_file_index = 1;
+						segment_offset     = (off64_t) ( last_block_entry_sector * 512 );
+						segment_flags      = LIBFDATA_RANGE_FLAG_IS_SPARSE;
 					}
 					else if( block_table_entry->type == 0x00000001UL )
 					{
-						segment_flags = 0;
+						segment_file_index = 0;
+						segment_offset     = (off64_t) block_table_entry->data_offset;
+						segment_flags      = 0;
 					}
 					else
 					{
@@ -3417,8 +3442,8 @@ int libmodi_internal_handle_open_read_udif_image(
 					}
 					if( libmodi_block_chunks_data_handle_append_segment(
 					     internal_handle->block_chunks_data_handle,
-					     0,
-					     block_table_entry->data_offset,
+					     segment_file_index,
+					     segment_offset,
 					     block_table_entry->data_size,
 					     segment_flags,
 					     block_table_entry->number_of_sectors * 512,
@@ -3785,6 +3810,8 @@ off64_t libmodi_handle_seek_offset(
 {
 	libmodi_internal_handle_t *internal_handle = NULL;
 	static char *function                      = "libmodi_handle_seek_offset";
+	size64_t stream_size                       = 0;
+	off64_t current_offset                     = 0;
 
 	if( handle == NULL )
 	{
@@ -3825,6 +3852,66 @@ off64_t libmodi_handle_seek_offset(
 		return( -1 );
 	}
 #endif
+	if( whence == SEEK_CUR )
+	{
+		if( libfdata_stream_get_offset(
+		     internal_handle->data_stream,
+		     &current_offset,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve current offset from data stream.",
+			 function );
+
+			goto on_error;
+		}
+		if( ( current_offset < 0 )
+		 || ( ( offset > 0 )
+		   && ( offset > ( (off64_t) INT64_MAX - current_offset ) ) ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid offset value out of bounds.",
+			 function );
+
+			goto on_error;
+		}
+	}
+	else if( whence == SEEK_END )
+	{
+		if( libfdata_stream_get_size(
+		     internal_handle->data_stream,
+		     &stream_size,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+			 "%s: unable to retrieve size from data stream.",
+			 function );
+
+			goto on_error;
+		}
+		if( ( stream_size > (size64_t) INT64_MAX )
+		 || ( ( offset > 0 )
+		   && ( offset > ( (off64_t) INT64_MAX - (off64_t) stream_size ) ) ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid offset value out of bounds.",
+			 function );
+
+			goto on_error;
+		}
+	}
 	offset = libfdata_stream_seek_offset(
 	          internal_handle->data_stream,
 	          offset,
@@ -3858,6 +3945,14 @@ off64_t libmodi_handle_seek_offset(
 	}
 #endif
 	return( offset );
+
+on_error:
+#if defined( HAVE_LIBMODI_MULTI_THREAD_SUPPORT )
+	libcthreads_read_write_lock_release_for_write(
+	 internal_handle->read_write_lock,
+	 NULL );
+#endif
+	return( -1 );
 }
 
 /* Retrieves the current offset of the (media) data

@@ -20,6 +20,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import argparse
+import gc
+import io
 import os
 import random
 import sys
@@ -393,6 +395,60 @@ class HandleTypeTests(unittest.TestCase):
         self.assertIsNotNone(modi_handle.media_size)
 
         modi_handle.close()
+
+    def test_dealloc_unclosed_file_object(self):
+        """Tests deallocating an unclosed handle opened with a file-like object."""
+        raw_data = bytes(range(256)) * 2
+
+        file_object = io.BytesIO(raw_data)
+        modi_handle = pymodi.handle()
+        modi_handle.open_file_object(file_object)
+
+        del modi_handle
+        gc.collect()
+
+        none_refcount_before = sys.getrefcount(None)
+
+        for _ in range(100):
+            file_object = io.BytesIO(raw_data)
+            modi_handle = pymodi.handle()
+            modi_handle.open_file_object(file_object)
+
+            media_size = modi_handle.get_media_size()
+            self.assertEqual(media_size, 512)
+
+            del modi_handle
+
+        gc.collect()
+
+        none_refcount_after = sys.getrefcount(None)
+        self.assertLess(none_refcount_after - none_refcount_before, 10)
+
+    def test_dealloc_after_close_error_and_active_exception(self):
+        """Tests deallocating a handle with a close error or an active exception."""
+        raw_data = bytes(range(256)) * 2
+
+        # Test deallocating an unclosed handle while an exception is active.
+        with self.assertRaises(RuntimeError) as context:
+            file_object = io.BytesIO(raw_data)
+            modi_handle = pymodi.handle()
+            modi_handle.open_file_object(file_object)
+
+            raise RuntimeError("expected error")
+
+        self.assertEqual(str(context.exception), "expected error")
+
+        # Test deallocating an unclosed handle after the underlying file-like object is closed.
+        file_object = io.BytesIO(raw_data)
+        modi_handle = pymodi.handle()
+        modi_handle.open_file_object(file_object)
+
+        file_object.close()
+
+        del modi_handle
+        gc.collect()
+
+        self.assertIsNone(sys.exc_info()[0])
 
 
 if __name__ == "__main__":

@@ -22,7 +22,9 @@ MSVSCPP_FILES = \
 	libuna/libuna.vcproj \
 	modi_test_bands_data_handle/modi_test_bands_data_handle.vcproj \
 	modi_test_bit_stream/modi_test_bit_stream.vcproj \
+	modi_test_block_chunks_data_handle/modi_test_block_chunks_data_handle.vcproj \
 	modi_test_bzip/modi_test_bzip.vcproj \
+	modi_test_compression/modi_test_compression.vcproj \
 	modi_test_data_block/modi_test_data_block.vcproj \
 	modi_test_deflate/modi_test_deflate.vcproj \
 	modi_test_error/modi_test_error.vcproj \

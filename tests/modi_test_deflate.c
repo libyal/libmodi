@@ -1672,7 +1672,10 @@ on_error:
 int modi_test_deflate_calculate_adler32(
      void )
 {
+	uint8_t large_buffer[ 6000 ];
+
 	libcerror_error_t *error = NULL;
+	void *memset_result      = NULL;
 	uint32_t checksum        = 0;
 	int result               = 0;
 
@@ -1694,6 +1697,33 @@ int modi_test_deflate_calculate_adler32(
 	 "checksum",
 	 checksum,
 	 (uint32_t) 0x304a56a4UL );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test large buffer triggering multiple 0x15b0 chunks and > 65521 reductions
+	 */
+	memset_result = memory_set(
+	                 large_buffer,
+	                 0xff,
+	                 sizeof( large_buffer ) );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libmodi_deflate_calculate_adler32(
+	          &checksum,
+	          large_buffer,
+	          sizeof( large_buffer ),
+	          0xffffffffUL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
 
 	MODI_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -1775,6 +1805,10 @@ on_error:
 int modi_test_deflate_read_data_header(
      void )
 {
+	uint8_t bad_method[ 2 ]  = { 0x79, 0x00 };
+	uint8_t bad_window[ 2 ]  = { 0x88, 0x00 };
+	uint8_t dict_header[ 8 ] = { 0x78, 0xbb, 0x01, 0x02, 0x03, 0x04, 0x00, 0x00 };
+
 	libcerror_error_t *error        = NULL;
 	size_t uncompressed_data_offset = 0;
 	int result                      = 0;
@@ -1879,8 +1913,91 @@ int modi_test_deflate_read_data_header(
 	libcerror_error_free(
 	 &error );
 
-/* TODO test compression_method != 8 */
-/* TODO test compression_window_size > 32768 */
+	/* Test preset dictionary header (flags & 0x20)
+	 */
+	uncompressed_data_offset = 0;
+
+	result = libmodi_deflate_read_data_header(
+	          dict_header,
+	          8,
+	          &uncompressed_data_offset,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_offset",
+	 uncompressed_data_offset,
+	 (size_t) 6 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases: truncated dictionary header and invalid method/window
+	 */
+	uncompressed_data_offset = 0;
+
+	result = libmodi_deflate_read_data_header(
+	          dict_header,
+	          4,
+	          &uncompressed_data_offset,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_offset = 0;
+
+	result = libmodi_deflate_read_data_header(
+	          bad_method,
+	          2,
+	          &uncompressed_data_offset,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_offset = 0;
+
+	result = libmodi_deflate_read_data_header(
+	          bad_window,
+	          2,
+	          &uncompressed_data_offset,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	return( 1 );
 
@@ -2435,6 +2552,21 @@ on_error:
 int modi_test_deflate_decompress(
      void )
 {
+	uint8_t fixed_hello[ 7 ] = {
+		0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00 };
+
+	uint8_t reserved_block[ 1 ] = {
+		0x07 };
+
+	uint8_t stored_bad_len[ 5 ] = {
+		0x01, 0x02, 0x00, 0x00, 0x00 };
+
+	uint8_t stored_blocks[ 11 ] = {
+		0x00, 0x00, 0x00, 0xff, 0xff, 0x01, 0x02, 0x00, 0xfd, 0xff, 'O' };
+
+	uint8_t stored_valid[ 12 ] = {
+		0x00, 0x00, 0x00, 0xff, 0xff, 0x01, 0x02, 0x00, 0xfd, 0xff, 'O', 'K' };
+
 	uint8_t uncompressed_data[ 8192 ];
 
 	libcerror_error_t *error      = NULL;
@@ -2464,10 +2596,173 @@ int modi_test_deflate_decompress(
 	 "error",
 	 error );
 
-/* TODO: test uncompressed data too small */
+	/* Test uncompressed (stored) blocks and fixed Huffman
+	 */
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress(
+	          stored_valid,
+	          sizeof( stored_valid ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_size",
+	 uncompressed_data_size,
+	 (size_t) 2 );
+
+	MODI_TEST_ASSERT_EQUAL_UINT8(
+	 "uncompressed_data[ 0 ]",
+	 uncompressed_data[ 0 ],
+	 (uint8_t) 'O' );
+
+	MODI_TEST_ASSERT_EQUAL_UINT8(
+	 "uncompressed_data[ 1 ]",
+	 uncompressed_data[ 1 ],
+	 (uint8_t) 'K' );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress(
+	          fixed_hello,
+	          sizeof( fixed_hello ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_size",
+	 uncompressed_data_size,
+	 (size_t) 5 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test error cases
 	 */
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress(
+	          stored_blocks,
+	          sizeof( stored_blocks ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = 1;
+
+	result = libmodi_deflate_decompress(
+	          stored_valid,
+	          sizeof( stored_valid ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress(
+	          stored_bad_len,
+	          sizeof( stored_bad_len ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress(
+	          reserved_block,
+	          sizeof( reserved_block ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = 16;
+
+	result = libmodi_deflate_decompress(
+	          &( modi_test_deflate_compressed_data[ 2 ] ),
+	          2627 - 6,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = 7640;
+
 	result = libmodi_deflate_decompress(
 	          NULL,
 	          2627 - 6,
@@ -2561,6 +2856,12 @@ on_error:
 int modi_test_deflate_decompress_zlib(
      void )
 {
+	uint8_t zlib_bad_checksum[ 13 ] = {
+		0x78, 0x9c, 0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00, 0x06, 0x2c, 0x02, 0x16 };
+
+	uint8_t zlib_fixed_hello[ 13 ] = {
+		0x78, 0x9c, 0xcb, 0x48, 0xcd, 0xc9, 0xc9, 0x07, 0x00, 0x06, 0x2c, 0x02, 0x15 };
+
 	uint8_t uncompressed_data[ 8192 ];
 
 	libcerror_error_t *error      = NULL;
@@ -2590,10 +2891,98 @@ int modi_test_deflate_decompress_zlib(
 	 "error",
 	 error );
 
-/* TODO: test uncompressed data too small */
+	/* Test zlib fixed Huffman stream
+	 */
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress_zlib(
+	          zlib_fixed_hello,
+	          sizeof( zlib_fixed_hello ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_SIZE(
+	 "uncompressed_data_size",
+	 uncompressed_data_size,
+	 (size_t) 5 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test error cases
 	 */
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress_zlib(
+	          zlib_bad_checksum,
+	          sizeof( zlib_bad_checksum ),
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = sizeof( uncompressed_data );
+
+	result = libmodi_deflate_decompress_zlib(
+	          zlib_fixed_hello,
+	          2,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = 16;
+
+	result = libmodi_deflate_decompress_zlib(
+	          modi_test_deflate_compressed_data,
+	          2627,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	uncompressed_data_size = 7640;
+
 	result = libmodi_deflate_decompress_zlib(
 	          NULL,
 	          2627,
@@ -2727,6 +3116,10 @@ int main(
 	MODI_TEST_RUN(
 	 "libmodi_deflate_read_data_header",
 	 modi_test_deflate_read_data_header );
+
+	MODI_TEST_RUN(
+	 "libmodi_deflate_read_block_header",
+	 modi_test_deflate_read_block_header );
 
 	MODI_TEST_RUN(
 	 "libmodi_deflate_read_block",

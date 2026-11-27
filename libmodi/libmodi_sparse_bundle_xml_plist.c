@@ -439,13 +439,25 @@ int libmodi_sparse_bundle_xml_plist_read_data(
 
 		goto on_error;
 	}
-	if( sparse_bundle_xml_plist->band_data_size == 0 )
+	if( ( sparse_bundle_xml_plist->band_data_size == 0 )
+	 || ( sparse_bundle_xml_plist->band_data_size > (uint64_t) INT64_MAX ) )
 	{
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
 		 "%s: invalid bands data size value out of bounds.",
+		 function );
+
+		goto on_error;
+	}
+	if( sparse_bundle_xml_plist->media_size > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid media size value out of bounds.",
 		 function );
 
 		goto on_error;

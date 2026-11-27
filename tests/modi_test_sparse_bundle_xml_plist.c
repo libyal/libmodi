@@ -22,6 +22,7 @@
 #include <common.h>
 #include <byte_stream.h>
 #include <file_stream.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -312,8 +313,74 @@ on_error:
 int modi_test_sparse_bundle_xml_plist_read_data(
      void )
 {
+	const char *invalid_plists[ 7 ] = {
+		/* band-size == 0
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>0</integer>"
+		"<key>size</key><integer>4096</integer>"
+		"</dict></plist>\n",
+
+		/* band-size > INT64_MAX
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>-1</integer>"
+		"<key>size</key><integer>4096</integer>"
+		"</dict></plist>\n",
+
+		/* media size > INT64_MAX
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>4096</integer>"
+		"<key>size</key><integer>-1</integer>"
+		"</dict></plist>\n",
+
+		/* media size == 0 (number_of_bands == 0)
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>4096</integer>"
+		"<key>size</key><integer>0</integer>"
+		"</dict></plist>\n",
+
+		/* number_of_bands > INT_MAX
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>1</integer>"
+		"<key>size</key><integer>4294967296</integer>"
+		"</dict></plist>\n",
+
+		/* non-integer band-size
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><string>abc</string>"
+		"<key>size</key><integer>4096</integer>"
+		"</dict></plist>\n",
+
+		/* non-integer size
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>4096</integer>"
+		"<key>size</key><string>abc</string>"
+		"</dict></plist>\n" };
+
+	const char *plist_unaligned =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>band-size</key><integer>4096</integer>"
+		"<key>size</key><integer>5000</integer>"
+		"</dict></plist>\n";
+
 	libcerror_error_t *error                                   = NULL;
 	libmodi_sparse_bundle_xml_plist_t *sparse_bundle_xml_plist = NULL;
+	size_t plist_length                                        = 0;
+	int plist_index                                            = 0;
 	int result                                                 = 0;
 
 	/* Initialize test
@@ -426,6 +493,67 @@ int modi_test_sparse_bundle_xml_plist_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test valid plist where size is not a multiple of band-size
+	 */
+	plist_length = narrow_string_length(
+	                plist_unaligned );
+
+	sparse_bundle_xml_plist->band_data_size  = 0;
+	sparse_bundle_xml_plist->media_size      = 0;
+	sparse_bundle_xml_plist->number_of_bands = 0;
+
+	result = libmodi_sparse_bundle_xml_plist_read_data(
+	          sparse_bundle_xml_plist,
+	          (const uint8_t *) plist_unaligned,
+	          plist_length,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_UINT64(
+	 "number_of_bands",
+	 sparse_bundle_xml_plist->number_of_bands,
+	 (uint64_t) 2 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases: invalid/out-of-bounds band-size and media size
+	 */
+	for( plist_index = 0;
+	     plist_index < 7;
+	     plist_index++ )
+	{
+		plist_length = narrow_string_length(
+		                invalid_plists[ plist_index ] );
+
+		sparse_bundle_xml_plist->band_data_size  = 0;
+		sparse_bundle_xml_plist->media_size      = 0;
+		sparse_bundle_xml_plist->number_of_bands = 0;
+
+		result = libmodi_sparse_bundle_xml_plist_read_data(
+		          sparse_bundle_xml_plist,
+		          (const uint8_t *) invalid_plists[ plist_index ],
+		          plist_length,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
 #if defined( HAVE_MODI_TEST_MEMORY ) && defined( BOGUS )
 	/* TODO handle "out of dynamic memory in yy_scan_buffer()" */
 
@@ -529,10 +657,12 @@ on_error:
 int modi_test_sparse_bundle_xml_plist_read_file_io_handle(
      void )
 {
-	libbfio_handle_t *file_io_handle                 = NULL;
-	libcerror_error_t *error                         = NULL;
+	uint8_t non_xml_data[ 16 ] = "NOT_AN_XML_FILE";
+
+	libbfio_handle_t *file_io_handle                           = NULL;
+	libcerror_error_t *error                                   = NULL;
 	libmodi_sparse_bundle_xml_plist_t *sparse_bundle_xml_plist = NULL;
-	int result                                       = 0;
+	int result                                                 = 0;
 
 	/* Initialize test
 	 */
@@ -737,6 +867,80 @@ int modi_test_sparse_bundle_xml_plist_read_file_io_handle(
 	MODI_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	/* Test non-XML signature returns 0
+	 */
+	result = modi_test_open_file_io_handle(
+	          &file_io_handle,
+	          non_xml_data,
+	          16,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_sparse_bundle_xml_plist_read_file_io_handle(
+	          sparse_bundle_xml_plist,
+	          file_io_handle,
+	          0,
+	          16,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = modi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+	/* Test size == 0
+	 */
+	result = libmodi_sparse_bundle_xml_plist_read_file_io_handle(
+	          sparse_bundle_xml_plist,
+	          NULL,
+	          0,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	/* Clean up
 	 */

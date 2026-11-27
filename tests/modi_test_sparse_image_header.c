@@ -22,6 +22,7 @@
 #include <common.h>
 #include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -537,8 +538,11 @@ on_error:
 int modi_test_sparse_image_header_read_data(
      void )
 {
+	uint8_t header_copy[ 128 ];
+
 	libcerror_error_t *error                           = NULL;
 	libmodi_sparse_image_header_t *sparse_image_header = NULL;
+	void *memcpy_result                                = NULL;
 	int result                                         = 0;
 
 	/* Initialize test
@@ -771,6 +775,152 @@ int modi_test_sparse_image_header_read_data(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test error case: sectors_per_band == 0 (offset 8)
+	 */
+	memcpy_result = memory_copy(
+	                 header_copy,
+	                 modi_test_sparse_image_header_data1,
+	                 sizeof( header_copy ) );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 8 ] ),
+	 0 );
+
+	result = libmodi_sparse_image_header_read_data(
+	          sparse_image_header,
+	          header_copy,
+	          sizeof( header_copy ),
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case: bands table data exceeds buffer size
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 8 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 16 ] ),
+	 100 );
+
+	result = libmodi_sparse_image_header_read_data(
+	          sparse_image_header,
+	          header_copy,
+	          sizeof( header_copy ),
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case: number_of_bands exceeds maximum allocation
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 8 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 16 ] ),
+	 0xffffffffUL );
+
+	result = libmodi_sparse_image_header_read_data(
+	          sparse_image_header,
+	          header_copy,
+	          sizeof( header_copy ),
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case: bands table reference > number_of_bands
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 8 ] ),
+	 2 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 16 ] ),
+	 3 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 64 ] ),
+	 99 );
+
+	result = libmodi_sparse_image_header_read_data(
+	          sparse_image_header,
+	          header_copy,
+	          sizeof( header_copy ),
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test valid unaligned number_of_sectors % sectors_per_band != 0
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 64 ] ),
+	 1 );
+	byte_stream_copy_from_uint32_big_endian(
+	 &( header_copy[ 68 ] ),
+	 0 );
+
+	result = libmodi_sparse_image_header_read_data(
+	          sparse_image_header,
+	          header_copy,
+	          sizeof( header_copy ),
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_UINT32(
+	 "number_of_bands",
+	 sparse_image_header->number_of_bands,
+	 (uint32_t) 2 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Clean up
 	 */

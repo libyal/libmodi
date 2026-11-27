@@ -185,6 +185,15 @@ PyObject *pymodi_check_file_signature(
 		filename_wide = (wchar_t *) PyUnicode_AsUnicode(
 		                             string_object );
 #endif
+		if( filename_wide == NULL )
+		{
+			pymodi_error_fetch_and_raise(
+			 PyExc_RuntimeError,
+			 "%s: unable to convert Unicode string to wide character string.",
+			 function );
+
+			return( NULL );
+		}
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libmodi_check_file_signature_wide(

@@ -22,6 +22,7 @@
 #include <common.h>
 #include <byte_stream.h>
 #include <file_stream.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -779,14 +780,125 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libmodi_udif_xml_plist_read_blkx_array_property function
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_udif_xml_plist_read_blkx_array_property(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = libmodi_udif_xml_plist_read_blkx_array_property(
+	          NULL,
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libmodi_udif_xml_plist_read_blkx_array_entry_property function
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_udif_xml_plist_read_blkx_array_entry_property(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test error cases
+	 */
+	result = libmodi_udif_xml_plist_read_blkx_array_entry_property(
+	          NULL,
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* Tests the libmodi_udif_xml_plist_read_data function
  * Returns 1 if successful or 0 if not
  */
 int modi_test_udif_xml_plist_read_data(
      void )
 {
+	const char *invalid_blkx_plists[ 3 ] = {
+		/* blkx entry with invalid (non-mish) Data
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>resource-fork</key><dict>"
+		"<key>blkx</key><array><dict>"
+		"<key>Data</key><data>AAAA</data>"
+		"</dict></array></dict></dict></plist>\n",
+
+		/* blkx entry with empty Data
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>resource-fork</key><dict>"
+		"<key>blkx</key><array><dict>"
+		"<key>Data</key><data></data>"
+		"</dict></array></dict></dict></plist>\n",
+
+		/* blkx is not an array
+		 */
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict>"
+		"<key>resource-fork</key><dict>"
+		"<key>blkx</key><string>bad</string>"
+		"</dict></dict></plist>\n" };
+
+	const char *empty_plist =
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<plist version=\"1.0\"><dict></dict></plist>\n";
+
 	libcerror_error_t *error                 = NULL;
 	libmodi_udif_xml_plist_t *udif_xml_plist = NULL;
+	size_t plist_length                      = 0;
+	int plist_index                          = 0;
 	int result                               = 0;
 
 	/* Initialize test
@@ -899,6 +1011,54 @@ int modi_test_udif_xml_plist_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test empty plist returns 0
+	 */
+	plist_length = narrow_string_length(
+	                empty_plist );
+
+	result = libmodi_udif_xml_plist_read_data(
+	          udif_xml_plist,
+	          (const uint8_t *) empty_plist,
+	          plist_length,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases: invalid blkx data
+	 */
+	for( plist_index = 0;
+	     plist_index < 3;
+	     plist_index++ )
+	{
+		plist_length = narrow_string_length(
+		                invalid_blkx_plists[ plist_index ] );
+
+		result = libmodi_udif_xml_plist_read_data(
+		          udif_xml_plist,
+		          (const uint8_t *) invalid_blkx_plists[ plist_index ],
+		          plist_length,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
 	/* Clean up
 	 */
 	result = libmodi_udif_xml_plist_free(
@@ -941,6 +1101,8 @@ on_error:
 int modi_test_udif_xml_plist_read_file_io_handle(
      void )
 {
+	uint8_t non_xml_data[ 16 ] = "NOT_AN_XML_FILE";
+
 	libbfio_handle_t *file_io_handle         = NULL;
 	libcerror_error_t *error                 = NULL;
 	libmodi_udif_xml_plist_t *udif_xml_plist = NULL;
@@ -1145,6 +1307,81 @@ int modi_test_udif_xml_plist_read_file_io_handle(
 	 "result",
 	 result,
 	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case: size == 0
+	 */
+	result = libmodi_udif_xml_plist_read_file_io_handle(
+	          udif_xml_plist,
+	          NULL,
+	          0,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test non-XML signature returns 0
+	 */
+	result = modi_test_open_file_io_handle(
+	          &file_io_handle,
+	          non_xml_data,
+	          16,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_udif_xml_plist_read_file_io_handle(
+	          udif_xml_plist,
+	          file_io_handle,
+	          0,
+	          16,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = modi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
 
 	MODI_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -1392,6 +1629,14 @@ int main(
 	MODI_TEST_RUN(
 	 "libmodi_udif_xml_plist_free",
 	 modi_test_udif_xml_plist_free );
+
+	MODI_TEST_RUN(
+	 "libmodi_udif_xml_plist_read_blkx_array_property",
+	 modi_test_udif_xml_plist_read_blkx_array_property );
+
+	MODI_TEST_RUN(
+	 "libmodi_udif_xml_plist_read_blkx_array_entry_property",
+	 modi_test_udif_xml_plist_read_blkx_array_entry_property );
 
 	MODI_TEST_RUN(
 	 "libmodi_udif_xml_plist_read_data",

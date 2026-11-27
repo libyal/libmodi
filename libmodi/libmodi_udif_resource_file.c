@@ -429,6 +429,72 @@ int libmodi_udif_resource_file_read_data(
 	}
 #endif /* defined( HAVE_DEBUG_OUTPUT ) */
 
+	if( resource_file->data_fork_offset > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid data fork offset value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( resource_file->data_fork_size > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid data fork size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( resource_file->resource_fork_offset > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid resource fork offset value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( resource_file->resource_fork_size > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid resource fork size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( resource_file->xml_plist_offset > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid XML plist offset value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( resource_file->xml_plist_size > (uint64_t) INT64_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid XML plist size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
 	if( number_of_segments > 1 )
 	{
 		libcerror_error_set(

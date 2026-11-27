@@ -45,7 +45,9 @@ check_SCRIPTS = \
 check_PROGRAMS = \
 	modi_test_bands_data_handle \
 	modi_test_bit_stream \
+	modi_test_block_chunks_data_handle \
 	modi_test_bzip \
+	modi_test_compression \
 	modi_test_data_block \
 	modi_test_deflate \
 	modi_test_error \
@@ -67,6 +69,8 @@ check_PROGRAMS = \
 
 modi_test_bands_data_handle_SOURCES = \
 	modi_test_bands_data_handle.c \
+	modi_test_functions.c modi_test_functions.h \
+	modi_test_libbfio.h \
 	modi_test_libcerror.h \
 	modi_test_libmodi.h \
 	modi_test_macros.h \
@@ -74,6 +78,14 @@ modi_test_bands_data_handle_SOURCES = \
 	modi_test_unused.h
 
 modi_test_bands_data_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libmodi/libmodi.la \
 	@LIBCERROR_LIBADD@
 
@@ -89,6 +101,39 @@ modi_test_bit_stream_LDADD = \
 	../libmodi/libmodi.la \
 	@LIBCERROR_LIBADD@
 
+modi_test_block_chunks_data_handle_SOURCES = \
+	modi_test_block_chunks_data_handle.c \
+	modi_test_functions.c modi_test_functions.h \
+	modi_test_libbfio.h \
+	modi_test_libcerror.h \
+	modi_test_libmodi.h \
+	modi_test_macros.h \
+	modi_test_memory.c modi_test_memory.h \
+	modi_test_unused.h
+
+modi_test_block_chunks_data_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libmodi/libmodi.la \
+	@LIBCERROR_LIBADD@
+
+modi_test_compression_SOURCES = \
+	modi_test_compression.c \
+	modi_test_libcerror.h \
+	modi_test_libmodi.h \
+	modi_test_macros.h \
+	modi_test_unused.h
+
+modi_test_compression_LDADD = \
+	../libmodi/libmodi.la \
+	@LIBCERROR_LIBADD@
+
 modi_test_data_block_SOURCES = \
 	modi_test_data_block.c \
 	modi_test_functions.c modi_test_functions.h \
@@ -100,6 +145,8 @@ modi_test_data_block_SOURCES = \
 	modi_test_unused.h
 
 modi_test_data_block_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \

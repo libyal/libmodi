@@ -440,6 +440,138 @@ int modi_test_udif_block_table_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test error case where format version is unsupported
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( modi_test_udif_block_table_data1[ 4 ] ),
+	 2 );
+
+	result = libmodi_udif_block_table_read_data(
+	          block_table,
+	          modi_test_udif_block_table_data1,
+	          284,
+	          &error );
+
+	byte_stream_copy_from_uint32_big_endian(
+	 &( modi_test_udif_block_table_data1[ 4 ] ),
+	 1 );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where data is truncated for entries
+	 */
+	result = libmodi_udif_block_table_read_data(
+	          block_table,
+	          modi_test_udif_block_table_data1,
+	          240,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where last entry is not a terminator
+	 */
+	byte_stream_copy_from_uint32_big_endian(
+	 &( modi_test_udif_block_table_data1[ 244 ] ),
+	 0x00000001UL );
+
+	result = libmodi_udif_block_table_read_data(
+	          block_table,
+	          modi_test_udif_block_table_data1,
+	          284,
+	          &error );
+
+	byte_stream_copy_from_uint32_big_endian(
+	 &( modi_test_udif_block_table_data1[ 244 ] ),
+	 0xffffffffUL );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where entry start sector mismatches calculated sectors
+	 */
+	byte_stream_copy_from_uint64_big_endian(
+	 &( modi_test_udif_block_table_data1[ 212 ] ),
+	 (uint64_t) 5 );
+
+	result = libmodi_udif_block_table_read_data(
+	          block_table,
+	          modi_test_udif_block_table_data1,
+	          284,
+	          &error );
+
+	byte_stream_copy_from_uint64_big_endian(
+	 &( modi_test_udif_block_table_data1[ 212 ] ),
+	 (uint64_t) 0 );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where header number of sectors mismatches table
+	 */
+	byte_stream_copy_from_uint64_big_endian(
+	 &( modi_test_udif_block_table_data1[ 16 ] ),
+	 (uint64_t) 99 );
+
+	result = libmodi_udif_block_table_read_data(
+	          block_table,
+	          modi_test_udif_block_table_data1,
+	          284,
+	          &error );
+
+	byte_stream_copy_from_uint64_big_endian(
+	 &( modi_test_udif_block_table_data1[ 16 ] ),
+	 (uint64_t) 1 );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Clean up
 	 */
 	result = libmodi_udif_block_table_free(

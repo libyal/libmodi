@@ -33,7 +33,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_LIBRARY_TESTS],
-  [bands_data_handle bit_stream bzip data_block deflate error huffman_tree io_handle notify sparse_bundle_xml_plist sparse_image_header system_string udif_block_table udif_block_table_entry udif_resource_file udif_xml_plist])
+  [bands_data_handle bit_stream block_chunks_data_handle bzip compression data_block deflate error handle huffman_tree io_handle notify sparse_bundle_xml_plist sparse_image_header support system_string udif_block_table udif_block_table_entry udif_resource_file udif_xml_plist])
 
 RUN_TEST_BINARIES_WITH_INPUT(
   [SKIP_LIBRARY_TESTS],

@@ -317,58 +317,53 @@ int pymodi_handle_init(
 void pymodi_handle_free(
       pymodi_handle_t *pymodi_handle )
 {
-	libcerror_error_t *error    = NULL;
-	struct _typeobject *ob_type = NULL;
-	static char *function       = "pymodi_handle_free";
-	int result                  = 0;
+	PyObject *exception_value     = NULL;
+	PyObject *result_object       = NULL;
+	libcerror_error_t *error      = NULL;
+	struct _typeobject *ob_type   = NULL;
+	int result                    = 0;
+
+#if PY_VERSION_HEX < 0x030C0000
+	PyObject *exception_traceback = NULL;
+	PyObject *exception_type      = NULL;
+#endif
 
 	if( pymodi_handle == NULL )
 	{
-		PyErr_Format(
-		 PyExc_ValueError,
-		 "%s: invalid handle.",
-		 function );
-
-		return;
-	}
-	if( pymodi_handle->handle == NULL )
-	{
-		PyErr_Format(
-		 PyExc_ValueError,
-		 "%s: invalid handle - missing libmodi handle.",
-		 function );
-
 		return;
 	}
 	ob_type = Py_TYPE(
 	           pymodi_handle );
 
-	if( ob_type == NULL )
+	if( ( ob_type == NULL )
+	 || ( ob_type->tp_free == NULL ) )
 	{
-		PyErr_Format(
-		 PyExc_ValueError,
-		 "%s: missing ob_type.",
-		 function );
-
 		return;
 	}
-	if( ob_type->tp_free == NULL )
+#if PY_VERSION_HEX < 0x030C0000
+	PyErr_Fetch(
+	 &exception_type,
+	 &exception_value,
+	 &exception_traceback );
+#else
+	exception_value = PyErr_GetRaisedException();
+#endif
+	if( ( pymodi_handle->handle != NULL )
+	 && ( ( pymodi_handle->file_io_handle != NULL )
+	   || ( pymodi_handle->file_io_pool != NULL ) ) )
 	{
-		PyErr_Format(
-		 PyExc_ValueError,
-		 "%s: invalid ob_type - missing tp_free.",
-		 function );
+		result_object = pymodi_handle_close(
+		                 pymodi_handle,
+		                 NULL );
 
-		return;
-	}
-	if( ( pymodi_handle->file_io_handle != NULL )
-	 || ( pymodi_handle->file_io_pool != NULL ) )
-	{
-		if( pymodi_handle_close(
-		     pymodi_handle,
-		     NULL ) == NULL )
+		if( result_object != NULL )
 		{
-			return;
+			Py_DecRef(
+			 result_object );
+		}
+		else
+		{
+			PyErr_Clear();
 		}
 	}
 	if( pymodi_handle->handle != NULL )
@@ -383,16 +378,39 @@ void pymodi_handle_free(
 
 		if( result != 1 )
 		{
-			pymodi_error_raise(
-			 error,
-			 PyExc_MemoryError,
-			 "%s: unable to free libmodi handle.",
-			 function );
-
 			libcerror_error_free(
 			 &error );
 		}
 	}
+	if( pymodi_handle->file_io_handle != NULL )
+	{
+		Py_BEGIN_ALLOW_THREADS
+
+		libbfio_handle_free(
+		 &( pymodi_handle->file_io_handle ),
+		 NULL );
+
+		Py_END_ALLOW_THREADS
+	}
+	if( pymodi_handle->file_io_pool != NULL )
+	{
+		Py_BEGIN_ALLOW_THREADS
+
+		libbfio_pool_free(
+		 &( pymodi_handle->file_io_pool ),
+		 NULL );
+
+		Py_END_ALLOW_THREADS
+	}
+#if PY_VERSION_HEX < 0x030C0000
+	PyErr_Restore(
+	 exception_type,
+	 exception_value,
+	 exception_traceback );
+#else
+	PyErr_SetRaisedException(
+	 exception_value );
+#endif
 	ob_type->tp_free(
 	 (PyObject*) pymodi_handle );
 }
@@ -531,6 +549,15 @@ PyObject *pymodi_handle_open(
 		filename_wide = (wchar_t *) PyUnicode_AsUnicode(
 		                             string_object );
 #endif
+		if( filename_wide == NULL )
+		{
+			pymodi_error_fetch_and_raise(
+			 PyExc_RuntimeError,
+			 "%s: unable to convert Unicode string to wide character string.",
+			 function );
+
+			return( NULL );
+		}
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libmodi_handle_open_wide(

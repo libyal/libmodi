@@ -141,7 +141,9 @@ stamp-h[1-9]
 /tests/input
 /tests/modi_test_bands_data_handle
 /tests/modi_test_bit_stream
+/tests/modi_test_block_chunks_data_handle
 /tests/modi_test_bzip
+/tests/modi_test_compression
 /tests/modi_test_data_block
 /tests/modi_test_deflate
 /tests/modi_test_error

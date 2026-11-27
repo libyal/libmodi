@@ -993,7 +993,7 @@ int modi_test_bzip_read_selectors(
 	MODI_TEST_ASSERT_EQUAL_UINT8(
 	 "number_of_trees",
 	 number_of_trees,
-	 (uint16_t) 2 );
+	 (uint8_t) 2 );
 
 	/* Test regular cases
 	 */
@@ -1214,7 +1214,7 @@ int modi_test_bzip_read_huffman_tree(
 	MODI_TEST_ASSERT_EQUAL_UINT8(
 	 "number_of_trees",
 	 number_of_trees,
-	 (uint16_t) 2 );
+	 (uint8_t) 2 );
 
 	result = libmodi_bzip_read_selectors(
 	          bit_stream,
@@ -1482,7 +1482,7 @@ int modi_test_bzip_read_huffman_trees(
 	MODI_TEST_ASSERT_EQUAL_UINT8(
 	 "number_of_trees",
 	 number_of_trees,
-	 (uint16_t) 2 );
+	 (uint8_t) 2 );
 
 	result = libmodi_bzip_read_selectors(
 	          bit_stream,
@@ -1750,7 +1750,7 @@ int modi_test_bzip_read_block_data(
 	MODI_TEST_ASSERT_EQUAL_UINT8(
 	 "number_of_trees",
 	 number_of_trees,
-	 (uint16_t) 2 );
+	 (uint8_t) 2 );
 
 	result = libmodi_bzip_read_selectors(
 	          bit_stream,

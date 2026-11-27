@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -28,6 +29,14 @@
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
+#endif
+
+#if defined( HAVE_SYS_STAT_H )
+#include <sys/stat.h>
+#endif
+
+#if defined( HAVE_UNISTD_H )
+#include <unistd.h>
 #endif
 
 #include "modi_test_functions.h"
@@ -91,6 +100,48 @@ int modi_test_get_access_flags_read(
 	 "access_flags",
 	 access_flags,
 	 LIBMODI_ACCESS_FLAG_READ );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests the libmodi_get_access_flags_read_write function
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_get_access_flags_read_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libmodi_get_access_flags_read_write();
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 ( LIBMODI_ACCESS_FLAG_READ | LIBMODI_ACCESS_FLAG_WRITE ) );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests the libmodi_get_access_flags_write function
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_get_access_flags_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libmodi_get_access_flags_write();
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 LIBMODI_ACCESS_FLAG_WRITE );
 
 	return( 1 );
 
@@ -209,6 +260,14 @@ int modi_test_check_file_signature(
 {
 	char narrow_source[ 256 ];
 
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	char temp_dir[ 64 ]      = "tmp_modi_support_XXXXXX";
+	char temp_file[ 128 ];
+	uint8_t koly_data[ 512 ];
+
+	FILE *file_stream        = NULL;
+	void *memset_result      = NULL;
+#endif
 	libcerror_error_t *error = NULL;
 	int result               = 0;
 
@@ -248,6 +307,113 @@ int modi_test_check_file_signature(
 		 "error",
 		 error );
 	}
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	else
+	{
+		if( mkdtemp(
+		     temp_dir ) != NULL )
+		{
+			/* Test directory containing Info.plist
+			 */
+			narrow_string_snprintf(
+			 temp_file,
+			 sizeof( temp_file ),
+			 "%s/Info.plist",
+			 temp_dir );
+
+			file_stream = file_stream_open(
+			               temp_file,
+			               FILE_STREAM_BINARY_OPEN_WRITE );
+
+			if( file_stream != NULL )
+			{
+				file_stream_write(
+				 file_stream,
+				 "<?xml version=\"1.0\"?>",
+				 21 );
+
+				file_stream_close(
+				 file_stream );
+
+				result = libmodi_check_file_signature(
+				          temp_dir,
+				          &error );
+
+				unlink(
+				 temp_file );
+
+				rmdir(
+				 temp_dir );
+
+				MODI_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				MODI_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+			else
+			{
+				rmdir(
+				 temp_dir );
+			}
+		}
+		/* Test regular file with UDIF koly signature
+		 */
+		memset_result = memory_set(
+		                 koly_data,
+		                 0,
+		                 512 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "memset_result",
+		 memset_result );
+
+		koly_data[ 0 ] = 'k';
+		koly_data[ 1 ] = 'o';
+		koly_data[ 2 ] = 'l';
+		koly_data[ 3 ] = 'y';
+
+		narrow_string_snprintf(
+		 temp_file,
+		 sizeof( temp_file ),
+		 "tmp_modi_support_file_%d.dmg",
+		 (int) getpid() );
+
+		file_stream = file_stream_open(
+		               temp_file,
+		               FILE_STREAM_BINARY_OPEN_WRITE );
+
+		if( file_stream != NULL )
+		{
+			file_stream_write(
+			 file_stream,
+			 koly_data,
+			 512 );
+
+			file_stream_close(
+			 file_stream );
+
+			result = libmodi_check_file_signature(
+			          temp_file,
+			          &error );
+
+			unlink(
+			 temp_file );
+
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			MODI_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+#endif /* defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 ) */
 	/* Test error cases
 	 */
 	result = libmodi_check_file_signature(
@@ -303,6 +469,16 @@ int modi_test_check_file_signature_wide(
 {
 	wchar_t wide_source[ 256 ];
 
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	char temp_dir[ 64 ]      = "tmp_modi_support_w_XXXXXX";
+	char temp_file[ 128 ];
+	wchar_t wide_path[ 128 ];
+	uint8_t koly_data[ 512 ];
+
+	FILE *file_stream        = NULL;
+	void *memset_result      = NULL;
+	size_t char_index        = 0;
+#endif
 	libcerror_error_t *error = NULL;
 	int result               = 0;
 
@@ -342,6 +518,129 @@ int modi_test_check_file_signature_wide(
 		 "error",
 		 error );
 	}
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	else
+	{
+		if( mkdtemp(
+		     temp_dir ) != NULL )
+		{
+			/* Test directory containing Info.plist
+			 */
+			narrow_string_snprintf(
+			 temp_file,
+			 sizeof( temp_file ),
+			 "%s/Info.plist",
+			 temp_dir );
+
+			file_stream = file_stream_open(
+			               temp_file,
+			               FILE_STREAM_BINARY_OPEN_WRITE );
+
+			if( file_stream != NULL )
+			{
+				file_stream_write(
+				 file_stream,
+				 "<?xml version=\"1.0\"?>",
+				 21 );
+
+				file_stream_close(
+				 file_stream );
+
+				for( char_index = 0;
+				     temp_dir[ char_index ] != 0;
+				     char_index++ )
+				{
+					wide_path[ char_index ] = (wchar_t) temp_dir[ char_index ];
+				}
+				wide_path[ char_index ] = 0;
+
+				result = libmodi_check_file_signature_wide(
+				          wide_path,
+				          &error );
+
+				unlink(
+				 temp_file );
+
+				rmdir(
+				 temp_dir );
+
+				MODI_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 1 );
+
+				MODI_TEST_ASSERT_IS_NULL(
+				 "error",
+				 error );
+			}
+			else
+			{
+				rmdir(
+				 temp_dir );
+			}
+		}
+		/* Test regular file with UDIF koly signature
+		 */
+		memset_result = memory_set(
+		                 koly_data,
+		                 0,
+		                 512 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "memset_result",
+		 memset_result );
+
+		koly_data[ 0 ] = 'k';
+		koly_data[ 1 ] = 'o';
+		koly_data[ 2 ] = 'l';
+		koly_data[ 3 ] = 'y';
+
+		narrow_string_snprintf(
+		 temp_file,
+		 sizeof( temp_file ),
+		 "tmp_modi_support_wfile_%d.dmg",
+		 (int) getpid() );
+
+		file_stream = file_stream_open(
+		               temp_file,
+		               FILE_STREAM_BINARY_OPEN_WRITE );
+
+		if( file_stream != NULL )
+		{
+			file_stream_write(
+			 file_stream,
+			 koly_data,
+			 512 );
+
+			file_stream_close(
+			 file_stream );
+
+			for( char_index = 0;
+			     temp_file[ char_index ] != 0;
+			     char_index++ )
+			{
+				wide_path[ char_index ] = (wchar_t) temp_file[ char_index ];
+			}
+			wide_path[ char_index ] = 0;
+
+			result = libmodi_check_file_signature_wide(
+			          wide_path,
+			          &error );
+
+			unlink(
+			 temp_file );
+
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			MODI_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+		}
+	}
+#endif /* defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 ) */
 	/* Test error cases
 	 */
 	result = libmodi_check_file_signature_wide(
@@ -749,6 +1048,199 @@ int modi_test_check_file_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test sparse image signature ('sprs' at offset 0, size >= 4096)
+	 */
+	empty_block[ 0 ] = 's';
+	empty_block[ 1 ] = 'p';
+	empty_block[ 2 ] = 'r';
+	empty_block[ 3 ] = 's';
+
+	result = modi_test_open_file_io_handle(
+	          &file_io_handle,
+	          empty_block,
+	          4096,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = modi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test UDIF resource file signature ('koly' at file_size - 512)
+	 */
+	memset_result = memory_set(
+	                 empty_block,
+	                 0,
+	                 512 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	empty_block[ 0 ] = 'k';
+	empty_block[ 1 ] = 'o';
+	empty_block[ 2 ] = 'l';
+	empty_block[ 3 ] = 'y';
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          empty_block,
+	          512,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Pass closed file_io_handle to also cover internal open/close path
+	 */
+	result = libmodi_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test XML plist signature ('<?xml' at offset 0)
+	 */
+	empty_block[ 0 ] = '<';
+	empty_block[ 1 ] = '?';
+	empty_block[ 2 ] = 'x';
+	empty_block[ 3 ] = 'm';
+	empty_block[ 4 ] = 'l';
+
+	result = modi_test_open_file_io_handle(
+	          &file_io_handle,
+	          empty_block,
+	          16,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = modi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -820,6 +1312,14 @@ int main(
 	MODI_TEST_RUN(
 	 "libmodi_get_access_flags_read",
 	 modi_test_get_access_flags_read );
+
+	MODI_TEST_RUN(
+	 "libmodi_get_access_flags_read_write",
+	 modi_test_get_access_flags_read_write );
+
+	MODI_TEST_RUN(
+	 "libmodi_get_access_flags_write",
+	 modi_test_get_access_flags_write );
 
 	MODI_TEST_RUN(
 	 "libmodi_get_codepage",
