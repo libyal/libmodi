@@ -1531,7 +1531,7 @@ PyObject *pymodi_handle_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pymodi_error_raise(
 		 error,

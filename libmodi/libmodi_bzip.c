@@ -121,13 +121,13 @@ int libmodi_bzip_calculate_crc32(
 
 		return( -1 );
 	}
-        if( libmodi_bzip_crc32_table_computed == 0 )
+	if( libmodi_bzip_crc32_table_computed == 0 )
 	{
 		libmodi_bzip_initialize_crc32_table();
 	}
 	safe_crc32 = initial_value ^ (uint32_t) 0xffffffffUL;
 
-        for( data_offset = 0;
+	for( data_offset = 0;
 	     data_offset < data_size;
 	     data_offset++ )
 	{
@@ -136,8 +136,8 @@ int libmodi_bzip_calculate_crc32(
 		crc32_table_index = ( ( safe_crc32 >> 24 ) ^ data[ data_offset ] ) & 0x000000ffUL;
 
 		safe_crc32 = libmodi_bzip_crc32_table[ crc32_table_index ] ^ ( safe_crc32 << 8 );
-        }
-        *crc32 = safe_crc32 ^ (uint32_t) 0xffffffffUL;
+	}
+	*crc32 = safe_crc32 ^ (uint32_t) 0xffffffffUL;
 
 	return( 1 );
 }

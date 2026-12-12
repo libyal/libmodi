@@ -498,6 +498,12 @@ int modi_test_handle_open(
 	libmodi_handle_t *handle = NULL;
 	int result               = 0;
 
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 4;
+	int number_of_memset_fail_tests = 1;
+	int test_number                 = 0;
+#endif
+
 	/* Initialize test
 	 */
 	result = modi_test_get_narrow_source(
@@ -624,6 +630,92 @@ int modi_test_handle_open(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+
+	/* Test open with malloc failing
+	 * Note that the handle needs to be closed first to allow opening again
+	 */
+	result = libmodi_handle_close(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libmodi_handle_open with malloc failing
+		 */
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_handle_open(
+		          handle,
+		          narrow_source,
+		          LIBMODI_OPEN_READ,
+		          &error );
+
+		if( modi_test_malloc_attempts_before_fail != -1 )
+		{
+			modi_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		/* Test libmodi_handle_open with memset failing
+		 */
+		modi_test_memset_attempts_before_fail = test_number;
+
+		result = libmodi_handle_open(
+		          handle,
+		          narrow_source,
+		          LIBMODI_OPEN_READ,
+		          &error );
+
+		if( modi_test_memset_attempts_before_fail != -1 )
+		{
+			modi_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
 
 	/* Clean up
 	 */
@@ -1192,6 +1284,7 @@ int modi_test_handle_close(
      void )
 {
 	libcerror_error_t *error = NULL;
+	libmodi_handle_t *handle = NULL;
 	int result               = 0;
 
 	/* Test error cases
@@ -1211,6 +1304,58 @@ int modi_test_handle_close(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test close with a handle that has not been opened
+	 */
+	result = libmodi_handle_initialize(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_handle_close(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_free(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	return( 1 );
 
@@ -4124,6 +4269,24 @@ int modi_test_handle_synthetic_sparse_bundle(
 			MODI_TEST_ASSERT_IS_NULL(
 			 "error",
 			 error );
+
+			/* Test open_band_data_files when the band data file IO pool already exists
+			 */
+			result = libmodi_handle_open_band_data_files(
+			          handle,
+			          &error );
+
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
 
 			read_count = libmodi_handle_read_buffer(
 			              handle,

@@ -77,7 +77,7 @@ int libmodi_error_sprint(
  */
 int libmodi_error_backtrace_fprint(
      libmodi_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 

@@ -1354,7 +1354,7 @@ int libmodi_handle_open_band_data_files(
      libmodi_handle_t *handle,
      libcerror_error_t **error )
 {
-        libbfio_pool_t *file_io_pool               = NULL;
+	libbfio_pool_t *file_io_pool               = NULL;
 	libmodi_internal_handle_t *internal_handle = NULL;
 	static char *function                      = "libmodi_handle_open_band_data_files";
 	int band_index                             = 0;
