@@ -1081,8 +1081,21 @@ int libmodi_bzip_read_huffman_tree(
 	     symbol_index < number_of_symbols;
 	     symbol_index++ )
 	{
-		code_size    = code_size_array[ symbol_index ];
-		check_value -= 1 << ( largest_code_size - code_size );
+		code_size = code_size_array[ symbol_index ];
+
+		if( ( code_size == 0 )
+		 || ( code_size > largest_code_size ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+			 "%s: invalid code size value out of bounds.",
+			 function );
+
+			return( -1 );
+		}
+		check_value -= (uint32_t) 1 << ( largest_code_size - code_size );
 	}
 	if( check_value != 0 )
 	{
@@ -1490,7 +1503,7 @@ int libmodi_bzip_read_block_data(
 	return( 1 );
 }
 
-/* Reads a stream foorter
+/* Reads a stream footer
  * Returns 1 on success or -1 on error
  */
 int libmodi_bzip_read_stream_footer(

@@ -60,7 +60,7 @@ struct libmodi_io_handle
 	 */
 	int compression_method;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };

@@ -136,7 +136,7 @@ int libmodi_handle_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to initalize internationalization (i18n).",
+		 "%s: unable to initialize internationalization (i18n).",
 		 function );
 
 		goto on_error;

@@ -98,17 +98,17 @@ struct modi_udif_resource_file
 	 */
 	uint8_t segment_identifier[ 16 ];
 
-	/* The data checkum type
+	/* The data checksum type
 	 * Consists of 4 bytes
 	 */
 	uint8_t data_checksum_type[ 4 ];
 
-	/* The data checkum size
+	/* The data checksum size
 	 * Consists of 4 bytes
 	 */
 	uint8_t data_checksum_size[ 4 ];
 
-	/* The data checkum
+	/* The data checksum
 	 * Consists of 128 bytes
 	 */
 	uint8_t data_checksum[ 128 ];
@@ -128,17 +128,17 @@ struct modi_udif_resource_file
 	 */
 	uint8_t unknown3[ 120 ];
 
-	/* The master checkum type
+	/* The master checksum type
 	 * Consists of 4 bytes
 	 */
 	uint8_t master_checksum_type[ 4 ];
 
-	/* The master checkum size
+	/* The master checksum size
 	 * Consists of 4 bytes
 	 */
 	uint8_t master_checksum_size[ 4 ];
 
-	/* The master checkum
+	/* The master checksum
 	 * Consists of 128 bytes
 	 */
 	uint8_t master_checksum[ 128 ];
