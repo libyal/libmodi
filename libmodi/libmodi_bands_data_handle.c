@@ -24,14 +24,11 @@
 #include <types.h>
 
 #include "libmodi_bands_data_handle.h"
-#include "libmodi_data_block.h"
 #include "libmodi_definitions.h"
 #include "libmodi_io_handle.h"
 #include "libmodi_libbfio.h"
 #include "libmodi_libcerror.h"
-#include "libmodi_libcnotify.h"
 #include "libmodi_libfdata.h"
-#include "libmodi_libfcache.h"
 #include "libmodi_unused.h"
 
 /* Creates bands data handle
@@ -111,14 +108,15 @@ int libmodi_bands_data_handle_initialize(
 
 		return( -1 );
 	}
-	if( libfdata_vector_initialize(
-	     &( ( *data_handle )->bands_vector ),
-	     (size64_t) 512,
-	     (intptr_t *) io_handle,
+	if( libfdata_stream_initialize(
+	     &( ( *data_handle )->bands_stream ),
+	     (intptr_t *) *data_handle,
 	     NULL,
 	     NULL,
-	     (int (*)(intptr_t *, intptr_t *, libfdata_vector_t *, libfdata_cache_t *, int, int, off64_t, size64_t, uint32_t, uint8_t, libcerror_error_t **)) &libmodi_data_block_read_vector_element_data,
 	     NULL,
+	     (ssize_t (*)(intptr_t *, intptr_t *, int, int, uint8_t *, size_t, uint32_t, uint8_t, libcerror_error_t **)) &libmodi_bands_data_handle_read_band_data,
+	     NULL,
+	     (off64_t (*)(intptr_t *, intptr_t *, int, int, off64_t, libcerror_error_t **)) &libmodi_bands_data_handle_seek_band_offset,
 	     LIBFDATA_DATA_HANDLE_FLAG_NON_MANAGED,
 	     error ) != 1 )
 	{
@@ -126,36 +124,18 @@ int libmodi_bands_data_handle_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create bands vector.",
+		 "%s: unable to create bands stream.",
 		 function );
 
 		goto on_error;
 	}
-	if( libfcache_cache_initialize(
-	     &( ( *data_handle )->bands_cache ),
-	     LIBMODI_MAXIMUM_CACHE_ENTRIES_DATA_BANDS,
-	     error ) != 1 )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create bands cache.",
-		 function );
+	( *data_handle )->io_handle = io_handle;
 
-		goto on_error;
-	}
 	return( 1 );
 
 on_error:
 	if( *data_handle != NULL )
 	{
-		if( ( *data_handle )->bands_vector != NULL )
-		{
-			libfdata_vector_free(
-			 &( ( *data_handle )->bands_vector ),
-			 NULL );
-		}
 		memory_free(
 		 *data_handle );
 
@@ -187,28 +167,15 @@ int libmodi_bands_data_handle_free(
 	}
 	if( *data_handle != NULL )
 	{
-		if( libfcache_cache_free(
-		     &( ( *data_handle )->bands_cache ),
+		if( libfdata_stream_free(
+		     &( ( *data_handle )->bands_stream ),
 		     error ) != 1 )
 		{
 			libcerror_error_set(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-			 "%s: unable to free bands cache.",
-			 function );
-
-			result = -1;
-		}
-		if( libfdata_vector_free(
-		     &( ( *data_handle )->bands_vector ),
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-			 "%s: unable to free bands vector.",
+			 "%s: unable to free bands stream.",
 			 function );
 
 			result = -1;
@@ -246,8 +213,8 @@ int libmodi_bands_data_handle_append_segment(
 
 		return( -1 );
 	}
-	if( libfdata_vector_append_segment(
-	     data_handle->bands_vector,
+	if( libfdata_stream_append_segment(
+	     data_handle->bands_stream,
 	     &segment_index,
 	     segment_file_index,
 	     segment_offset,
@@ -259,12 +226,144 @@ int libmodi_bands_data_handle_append_segment(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
-		 "%s: unable to append segment to bands vector.",
+		 "%s: unable to append segment to bands stream.",
 		 function );
 
 		return( -1 );
 	}
 	return( 1 );
+}
+
+/* Reads band data
+ * Callback function for the bands stream
+ * Returns the number of bytes read or -1 on error
+ */
+ssize_t libmodi_bands_data_handle_read_band_data(
+         libmodi_bands_data_handle_t *data_handle,
+         intptr_t *file_io_handle,
+         int segment_index LIBMODI_ATTRIBUTE_UNUSED,
+         int segment_file_index,
+         uint8_t *segment_data,
+         size_t segment_data_size,
+         uint32_t segment_flags,
+         uint8_t read_flags LIBMODI_ATTRIBUTE_UNUSED,
+         libcerror_error_t **error )
+{
+	static char *function = "libmodi_bands_data_handle_read_band_data";
+	ssize_t read_count    = 0;
+
+	LIBMODI_UNREFERENCED_PARAMETER( segment_index )
+	LIBMODI_UNREFERENCED_PARAMETER( read_flags )
+
+	if( data_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid data handle.",
+		 function );
+
+		return( -1 );
+	}
+	if( data_handle->io_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: invalid data handle - missing IO handle.",
+		 function );
+
+		return( -1 );
+	}
+	if( ( segment_flags & LIBFDATA_RANGE_FLAG_IS_SPARSE ) != 0 )
+	{
+		if( memory_set(
+		     segment_data,
+		     0,
+		     segment_data_size ) == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+			 "%s: unable to clear segment data.",
+			 function );
+
+			return( -1 );
+		}
+		return( (ssize_t) segment_data_size );
+	}
+	if( data_handle->io_handle->image_type == LIBMODI_IMAGE_TYPE_SPARSE_BUNDLE )
+	{
+		read_count = libbfio_pool_read_buffer_at_offset(
+		              (libbfio_pool_t *) file_io_handle,
+		              segment_file_index,
+		              segment_data,
+		              segment_data_size,
+		              data_handle->band_data_offset,
+		              error );
+	}
+	else
+	{
+		read_count = libbfio_handle_read_buffer_at_offset(
+		              (libbfio_handle_t *) file_io_handle,
+		              segment_data,
+		              segment_data_size,
+		              data_handle->band_data_offset,
+		              error );
+	}
+	if( read_count != (ssize_t) segment_data_size )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_READ_FAILED,
+		 "%s: unable to read band data at offset: %" PRIi64 " (0x%08" PRIx64 ").",
+		 function,
+		 data_handle->band_data_offset,
+		 data_handle->band_data_offset );
+
+		return( -1 );
+	}
+	data_handle->band_data_offset += read_count;
+
+	return( read_count );
+}
+
+/* Seeks a certain band data offset
+ * Callback function for the bands stream
+ * Returns the offset if seek is successful or -1 on error
+ */
+off64_t libmodi_bands_data_handle_seek_band_offset(
+         libmodi_bands_data_handle_t *data_handle,
+         intptr_t *file_io_handle LIBMODI_ATTRIBUTE_UNUSED,
+         int segment_index LIBMODI_ATTRIBUTE_UNUSED,
+         int segment_file_index LIBMODI_ATTRIBUTE_UNUSED,
+         off64_t segment_offset,
+         libcerror_error_t **error )
+{
+	static char *function = "libmodi_bands_data_handle_seek_band_offset";
+
+	LIBMODI_UNREFERENCED_PARAMETER( file_io_handle )
+	LIBMODI_UNREFERENCED_PARAMETER( segment_index )
+	LIBMODI_UNREFERENCED_PARAMETER( segment_file_index )
+
+	if( data_handle == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid data handle.",
+		 function );
+
+		return( -1 );
+	}
+	data_handle->band_data_offset = segment_offset;
+
+	return( segment_offset );
 }
 
 /* Reads data from the current offset into a compressed
@@ -282,11 +381,8 @@ ssize_t libmodi_bands_data_handle_read_segment_data(
          uint8_t read_flags LIBMODI_ATTRIBUTE_UNUSED,
          libcerror_error_t **error )
 {
-	libmodi_data_block_t *data_block = NULL;
-	static char *function            = "libmodi_bands_data_handle_read_segment_data";
-	size_t read_size                 = 0;
-	size_t segment_data_offset       = 0;
-	off64_t element_data_offset      = 0;
+	static char *function = "libmodi_bands_data_handle_read_segment_data";
+	ssize_t read_count    = 0;
 
 	LIBMODI_UNREFERENCED_PARAMETER( segment_file_index )
 	LIBMODI_UNREFERENCED_PARAMETER( segment_flags )
@@ -349,8 +445,8 @@ ssize_t libmodi_bands_data_handle_read_segment_data(
 	}
 	if( data_handle->data_size == 0 )
 	{
-		if( libfdata_vector_get_size(
-		     data_handle->bands_vector,
+		if( libfdata_stream_get_size(
+		     data_handle->bands_stream,
 		     &( data_handle->data_size ),
 		     error ) != 1 )
 		{
@@ -358,7 +454,7 @@ ssize_t libmodi_bands_data_handle_read_segment_data(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve size of bands vector.",
+			 "%s: unable to retrieve size of bands stream.",
 			 function );
 
 			return( -1 );
@@ -368,94 +464,31 @@ ssize_t libmodi_bands_data_handle_read_segment_data(
 	{
 		return( 0 );
 	}
-	while( segment_data_size > 0 )
+	read_count = libfdata_stream_read_buffer_at_offset(
+	              data_handle->bands_stream,
+	              (intptr_t *) file_io_handle,
+	              segment_data,
+	              segment_data_size,
+	              data_handle->current_offset,
+	              0,
+	              error );
+
+	if( read_count < 0 )
 	{
-		if( libfdata_vector_get_element_value_at_offset(
-		     data_handle->bands_vector,
-		     (intptr_t *) file_io_handle,
-		     (libfdata_cache_t *) data_handle->bands_cache,
-		     data_handle->current_offset,
-		     &element_data_offset,
-		     (intptr_t **) &data_block,
-		     0,
-		     error ) != 1 )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve data block at offset: %" PRIi64 " (0x%08" PRIx64 ").",
-			 function,
-			 data_handle->current_offset,
-			 data_handle->current_offset );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_IO,
+		 LIBCERROR_IO_ERROR_READ_FAILED,
+		 "%s: unable to read band data at offset: %" PRIi64 " (0x%08" PRIx64 ").",
+		 function,
+		 data_handle->current_offset,
+		 data_handle->current_offset );
 
-			return( -1 );
-		}
-		if( data_block == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid data block.",
-			 function );
-
-			return( -1 );
-		}
-		if( data_block->data == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid data block - missing data.",
-			 function );
-
-			return( -1 );
-		}
-		if( ( element_data_offset < 0 )
-		 || ( (size64_t) element_data_offset >= data_block->data_size ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-			 "%s: invalid element data offset value out of bounds.",
-			 function );
-
-			return( -1 );
-		}
-		read_size = data_block->data_size - element_data_offset;
-
-		if( read_size > segment_data_size )
-		{
-			read_size = segment_data_size;
-		}
-		if( memory_copy(
-		     &( segment_data[ segment_data_offset ] ),
-		     &( ( data_block->data )[ element_data_offset ] ),
-		     read_size ) == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
-			 "%s: unable to copy block data.",
-			 function );
-
-			return( -1 );
-		}
-		segment_data_offset += read_size;
-		segment_data_size   -= read_size;
-
-		data_handle->current_offset += read_size;
-
-		if( (size64_t) data_handle->current_offset >= data_handle->data_size )
-		{
-			break;
-		}
+		return( -1 );
 	}
-	return( (ssize_t) segment_data_offset );
+	data_handle->current_offset += read_count;
+
+	return( read_count );
 }
 
 /* Seeks a certain offset of the data

@@ -28,7 +28,6 @@
 #include "libmodi_io_handle.h"
 #include "libmodi_libbfio.h"
 #include "libmodi_libcerror.h"
-#include "libmodi_libfcache.h"
 #include "libmodi_libfdata.h"
 
 #if defined( __cplusplus )
@@ -39,6 +38,10 @@ typedef struct libmodi_bands_data_handle libmodi_bands_data_handle_t;
 
 struct libmodi_bands_data_handle
 {
+	/* The IO handle
+	 */
+	libmodi_io_handle_t *io_handle;
+
 	/* The current offset
 	 */
 	off64_t current_offset;
@@ -47,13 +50,13 @@ struct libmodi_bands_data_handle
 	 */
 	size64_t data_size;
 
-	/* The bands vector
+	/* The bands stream
 	 */
-	libfdata_vector_t *bands_vector;
+	libfdata_stream_t *bands_stream;
 
-	/* The bands cache
+	/* The current band data offset
 	 */
-	libfcache_cache_t *bands_cache;
+	off64_t band_data_offset;
 };
 
 int libmodi_bands_data_handle_initialize(
@@ -72,6 +75,25 @@ int libmodi_bands_data_handle_append_segment(
      size64_t segment_size,
      uint32_t segment_flags,
      libcerror_error_t **error );
+
+ssize_t libmodi_bands_data_handle_read_band_data(
+         libmodi_bands_data_handle_t *data_handle,
+         intptr_t *file_io_handle,
+         int segment_index,
+         int segment_file_index,
+         uint8_t *segment_data,
+         size_t segment_data_size,
+         uint32_t segment_flags,
+         uint8_t read_flags,
+         libcerror_error_t **error );
+
+off64_t libmodi_bands_data_handle_seek_band_offset(
+         libmodi_bands_data_handle_t *data_handle,
+         intptr_t *file_io_handle,
+         int segment_index,
+         int segment_file_index,
+         off64_t segment_offset,
+         libcerror_error_t **error );
 
 ssize_t libmodi_bands_data_handle_read_segment_data(
          libmodi_bands_data_handle_t *data_handle,

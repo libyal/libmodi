@@ -78,19 +78,6 @@ int libmodi_data_block_read_list_element_data(
      uint8_t read_flags,
      libcerror_error_t **error );
 
-int libmodi_data_block_read_vector_element_data(
-     libmodi_io_handle_t *io_handle,
-     intptr_t *file_io_handle,
-     libfdata_vector_t *vector,
-     libfdata_cache_t *cache,
-     int element_index,
-     int element_data_file_index,
-     off64_t element_data_offset,
-     size64_t element_data_size,
-     uint32_t element_data_flags,
-     uint8_t read_flags,
-     libcerror_error_t **error );
-
 #if defined( __cplusplus )
 }
 #endif

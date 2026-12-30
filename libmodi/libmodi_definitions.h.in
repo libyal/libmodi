@@ -104,7 +104,6 @@ enum LIBMODI_UDIF_BLOCK_TABLE_ENTRY_TYPES
 
 /* The maximum number of cache entries definitions
  */
-#define LIBMODI_MAXIMUM_CACHE_ENTRIES_DATA_BANDS		8
 #define LIBMODI_MAXIMUM_CACHE_ENTRIES_DATA_BLOCK_CHUNKS		8
 
 #endif /* !defined( _LIBMODI_INTERNAL_DEFINITIONS_H ) */
