@@ -314,79 +314,16 @@ int modi_test_check_file_signature(
 		 error );
 	}
 #if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
-	else
+	if( mkdtemp(
+	     temp_dir ) != NULL )
 	{
-		if( mkdtemp(
-		     temp_dir ) != NULL )
-		{
-			/* Test directory containing Info.plist
-			 */
-			narrow_string_snprintf(
-			 temp_file,
-			 sizeof( temp_file ),
-			 "%s/Info.plist",
-			 temp_dir );
-
-			file_stream = file_stream_open(
-			               temp_file,
-			               FILE_STREAM_BINARY_OPEN_WRITE );
-
-			if( file_stream != NULL )
-			{
-				file_stream_write(
-				 file_stream,
-				 "<?xml version=\"1.0\"?>",
-				 21 );
-
-				file_stream_close(
-				 file_stream );
-
-				result = libmodi_check_file_signature(
-				          temp_dir,
-				          &error );
-
-				unlink(
-				 temp_file );
-
-				rmdir(
-				 temp_dir );
-
-				MODI_TEST_ASSERT_EQUAL_INT(
-				 "result",
-				 result,
-				 1 );
-
-				MODI_TEST_ASSERT_IS_NULL(
-				 "error",
-				 error );
-			}
-			else
-			{
-				rmdir(
-				 temp_dir );
-			}
-		}
-		/* Test regular file with UDIF koly signature
+		/* Test directory containing Info.plist
 		 */
-		memset_result = memory_set(
-		                 koly_data,
-		                 0,
-		                 512 );
-
-		MODI_TEST_ASSERT_IS_NOT_NULL(
-		 "memset_result",
-		 memset_result );
-
-		koly_data[ 0 ] = 'k';
-		koly_data[ 1 ] = 'o';
-		koly_data[ 2 ] = 'l';
-		koly_data[ 3 ] = 'y';
-
 		narrow_string_snprintf(
 		 temp_file,
 		 sizeof( temp_file ),
-		 "tmp_modi_support_file_%d.dmg",
-		 (int) getpid() );
+		 "%s/Info.plist",
+		 temp_dir );
 
 		file_stream = file_stream_open(
 		               temp_file,
@@ -396,18 +333,38 @@ int modi_test_check_file_signature(
 		{
 			file_stream_write(
 			 file_stream,
-			 koly_data,
-			 512 );
+			 "<?xml version=\"1.0\"?>",
+			 21 );
 
 			file_stream_close(
 			 file_stream );
 
 			result = libmodi_check_file_signature(
-			          temp_file,
+			          temp_dir,
 			          &error );
 
+#if defined( HAVE_MODI_TEST_MEMORY )
+			for( test_number = 0;
+			     test_number < 8;
+			     test_number++ )
+			{
+				modi_test_malloc_attempts_before_fail = test_number;
+
+				if( libmodi_check_file_signature(
+				     temp_dir,
+				     &error ) == -1 )
+				{
+					libcerror_error_free(
+					 &error );
+				}
+				modi_test_malloc_attempts_before_fail = -1;
+			}
+#endif
 			unlink(
 			 temp_file );
+
+			rmdir(
+			 temp_dir );
 
 			MODI_TEST_ASSERT_EQUAL_INT(
 			 "result",
@@ -418,8 +375,66 @@ int modi_test_check_file_signature(
 			 "error",
 			 error );
 		}
+		else
+		{
+			rmdir(
+			 temp_dir );
+		}
+	}
+	/* Test regular file with UDIF koly signature
+	 */
+	memset_result = memory_set(
+	                 koly_data,
+	                 0,
+	                 512 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	koly_data[ 0 ] = 'k';
+	koly_data[ 1 ] = 'o';
+	koly_data[ 2 ] = 'l';
+	koly_data[ 3 ] = 'y';
+
+	narrow_string_snprintf(
+	 temp_file,
+	 sizeof( temp_file ),
+	 "tmp_modi_support_file_%d.dmg",
+	 (int) getpid() );
+
+	file_stream = file_stream_open(
+	               temp_file,
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	if( file_stream != NULL )
+	{
+		file_stream_write(
+		 file_stream,
+		 koly_data,
+		 512 );
+
+		file_stream_close(
+		 file_stream );
+
+		result = libmodi_check_file_signature(
+		          temp_file,
+		          &error );
+
+		unlink(
+		 temp_file );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 ) */
+
 	/* Test error cases
 	 */
 	result = libmodi_check_file_signature(
@@ -569,8 +584,14 @@ int modi_test_check_file_signature_wide(
 	void *memset_result      = NULL;
 	size_t char_index        = 0;
 #endif
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 8;
+	int number_of_memset_fail_tests = 1;
+	int test_number                 = 0;
+#endif
 
 	if( source != NULL )
 	{
@@ -609,87 +630,16 @@ int modi_test_check_file_signature_wide(
 		 error );
 	}
 #if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
-	else
+	if( mkdtemp(
+	     temp_dir ) != NULL )
 	{
-		if( mkdtemp(
-		     temp_dir ) != NULL )
-		{
-			/* Test directory containing Info.plist
-			 */
-			narrow_string_snprintf(
-			 temp_file,
-			 sizeof( temp_file ),
-			 "%s/Info.plist",
-			 temp_dir );
-
-			file_stream = file_stream_open(
-			               temp_file,
-			               FILE_STREAM_BINARY_OPEN_WRITE );
-
-			if( file_stream != NULL )
-			{
-				file_stream_write(
-				 file_stream,
-				 "<?xml version=\"1.0\"?>",
-				 21 );
-
-				file_stream_close(
-				 file_stream );
-
-				for( char_index = 0;
-				     temp_dir[ char_index ] != 0;
-				     char_index++ )
-				{
-					wide_path[ char_index ] = (wchar_t) temp_dir[ char_index ];
-				}
-				wide_path[ char_index ] = 0;
-
-				result = libmodi_check_file_signature_wide(
-				          wide_path,
-				          &error );
-
-				unlink(
-				 temp_file );
-
-				rmdir(
-				 temp_dir );
-
-				MODI_TEST_ASSERT_EQUAL_INT(
-				 "result",
-				 result,
-				 1 );
-
-				MODI_TEST_ASSERT_IS_NULL(
-				 "error",
-				 error );
-			}
-			else
-			{
-				rmdir(
-				 temp_dir );
-			}
-		}
-		/* Test regular file with UDIF koly signature
+		/* Test directory containing Info.plist
 		 */
-		memset_result = memory_set(
-		                 koly_data,
-		                 0,
-		                 512 );
-
-		MODI_TEST_ASSERT_IS_NOT_NULL(
-		 "memset_result",
-		 memset_result );
-
-		koly_data[ 0 ] = 'k';
-		koly_data[ 1 ] = 'o';
-		koly_data[ 2 ] = 'l';
-		koly_data[ 3 ] = 'y';
-
 		narrow_string_snprintf(
 		 temp_file,
 		 sizeof( temp_file ),
-		 "tmp_modi_support_wfile_%d.dmg",
-		 (int) getpid() );
+		 "%s/Info.plist",
+		 temp_dir );
 
 		file_stream = file_stream_open(
 		               temp_file,
@@ -699,17 +649,17 @@ int modi_test_check_file_signature_wide(
 		{
 			file_stream_write(
 			 file_stream,
-			 koly_data,
-			 512 );
+			 "<?xml version=\"1.0\"?>",
+			 21 );
 
 			file_stream_close(
 			 file_stream );
 
 			for( char_index = 0;
-			     temp_file[ char_index ] != 0;
+			     temp_dir[ char_index ] != 0;
 			     char_index++ )
 			{
-				wide_path[ char_index ] = (wchar_t) temp_file[ char_index ];
+				wide_path[ char_index ] = (wchar_t) temp_dir[ char_index ];
 			}
 			wide_path[ char_index ] = 0;
 
@@ -717,8 +667,28 @@ int modi_test_check_file_signature_wide(
 			          wide_path,
 			          &error );
 
+#if defined( HAVE_MODI_TEST_MEMORY )
+			for( test_number = 0;
+			     test_number < number_of_malloc_fail_tests;
+			     test_number++ )
+			{
+				modi_test_malloc_attempts_before_fail = test_number;
+
+				if( libmodi_check_file_signature_wide(
+				     wide_path,
+				     &error ) == -1 )
+				{
+					libcerror_error_free(
+					 &error );
+				}
+				modi_test_malloc_attempts_before_fail = -1;
+			}
+#endif
 			unlink(
 			 temp_file );
+
+			rmdir(
+			 temp_dir );
 
 			MODI_TEST_ASSERT_EQUAL_INT(
 			 "result",
@@ -729,8 +699,74 @@ int modi_test_check_file_signature_wide(
 			 "error",
 			 error );
 		}
+		else
+		{
+			rmdir(
+			 temp_dir );
+		}
+	}
+	/* Test regular file with UDIF koly signature
+	 */
+	memset_result = memory_set(
+	                 koly_data,
+	                 0,
+	                 512 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	koly_data[ 0 ] = 'k';
+	koly_data[ 1 ] = 'o';
+	koly_data[ 2 ] = 'l';
+	koly_data[ 3 ] = 'y';
+
+	narrow_string_snprintf(
+	 temp_file,
+	 sizeof( temp_file ),
+	 "tmp_modi_support_wfile_%d.dmg",
+	 (int) getpid() );
+
+	file_stream = file_stream_open(
+	               temp_file,
+	               FILE_STREAM_BINARY_OPEN_WRITE );
+
+	if( file_stream != NULL )
+	{
+		file_stream_write(
+		 file_stream,
+		 koly_data,
+		 512 );
+
+		file_stream_close(
+		 file_stream );
+
+		for( char_index = 0;
+		     temp_file[ char_index ] != 0;
+		     char_index++ )
+		{
+			wide_path[ char_index ] = (wchar_t) temp_file[ char_index ];
+		}
+		wide_path[ char_index ] = 0;
+
+		result = libmodi_check_file_signature_wide(
+		          wide_path,
+		          &error );
+
+		unlink(
+		 temp_file );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 ) */
+
 	/* Test error cases
 	 */
 	result = libmodi_check_file_signature_wide(
@@ -764,6 +800,84 @@ int modi_test_check_file_signature_wide(
 
 	libcerror_error_free(
 	 &error );
+
+	result = libmodi_check_file_signature_wide(
+	          L"non_existing_modi_test_file.modi",
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_check_file_signature_wide(
+		          L"",
+		          &error );
+
+		if( modi_test_malloc_attempts_before_fail != -1 )
+		{
+			modi_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		modi_test_memset_attempts_before_fail = test_number;
+
+		result = libmodi_check_file_signature_wide(
+		          L"",
+		          &error );
+
+		if( modi_test_memset_attempts_before_fail != -1 )
+		{
+			modi_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
 
 	return( 1 );
 

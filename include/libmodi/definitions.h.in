@@ -38,16 +38,19 @@
 enum LIBMODI_ACCESS_FLAGS
 {
 	LIBMODI_ACCESS_FLAG_READ	= 0x01,
-/* Reserved: not supported yet */
+	/* Reserved: not supported yet
+	 */
 	LIBMODI_ACCESS_FLAG_WRITE	= 0x02
 };
 
 /* The file access macros
  */
 #define LIBMODI_OPEN_READ		( LIBMODI_ACCESS_FLAG_READ )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBMODI_OPEN_WRITE		( LIBMODI_ACCESS_FLAG_WRITE )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBMODI_OPEN_READ_WRITE		( LIBMODI_ACCESS_FLAG_READ | LIBMODI_ACCESS_FLAG_WRITE )
 
 /* The image type definitions

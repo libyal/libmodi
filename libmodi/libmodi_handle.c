@@ -31,9 +31,9 @@
 #include "libmodi_data_block.h"
 #include "libmodi_debug.h"
 #include "libmodi_definitions.h"
+#include "libmodi_handle.h"
 #include "libmodi_i18n.h"
 #include "libmodi_io_handle.h"
-#include "libmodi_handle.h"
 #include "libmodi_libbfio.h"
 #include "libmodi_libcdirectory.h"
 #include "libmodi_libcerror.h"
@@ -1108,7 +1108,8 @@ int libmodi_handle_open_wide(
 		filename_length = wide_string_length(
 		                   filename );
 
-/* TODO does this work for UTF-16 ? */
+		/* TODO does this work for UTF-16 ?
+		 */
 		basename_end = wide_string_search_character_reverse(
 		                filename,
 		                (int) LIBCPATH_SEPARATOR,
@@ -1340,7 +1341,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -1468,16 +1469,16 @@ int libmodi_handle_open_band_data_files(
 		{
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 			result = libmodi_internal_handle_open_band_data_file_wide(
-				  internal_handle,
-				  file_io_pool,
-				  band_index,
-				  error );
+			          internal_handle,
+			          file_io_pool,
+			          band_index,
+			          error );
 #else
 			result = libmodi_internal_handle_open_band_data_file(
-				  internal_handle,
-				  file_io_pool,
-				  band_index,
-				  error );
+			          internal_handle,
+			          file_io_pool,
+			          band_index,
+			          error );
 #endif
 			if( result != 1 )
 			{
@@ -1957,6 +1958,8 @@ int libmodi_internal_handle_open_band_data_file(
 		 LIBCERROR_IO_ERROR_GENERIC,
 		 "%s: unable to determine if band data file exists.",
 		 function );
+
+		goto on_error;
 	}
 	else if( result != 0 )
 	{
@@ -2161,6 +2164,8 @@ int libmodi_internal_handle_open_band_data_file_wide(
 		 LIBCERROR_IO_ERROR_GENERIC,
 		 "%s: unable to determine if band data file exists.",
 		 function );
+
+		goto on_error;
 	}
 	else if( result != 0 )
 	{
@@ -2336,7 +2341,8 @@ int libmodi_handle_close(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( internal_handle->band_data_file_io_pool_created_in_library != 0 )
 	{
 		if( libbfio_pool_close_all(
@@ -2839,7 +2845,7 @@ int libmodi_internal_handle_open_read_sparse_bundle(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create sparse bundle XML plist",
+		 "%s: unable to create sparse bundle XML plist.",
 		 function );
 
 		goto on_error;
@@ -2891,7 +2897,7 @@ int libmodi_internal_handle_open_read_sparse_bundle(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-		 "%s: unable to free sparse bundle XML plist",
+		 "%s: unable to free sparse bundle XML plist.",
 		 function );
 
 		goto on_error;
@@ -3024,7 +3030,8 @@ int libmodi_internal_handle_open_read_sparse_image(
 					 4096 + ( band_reference * band_data_size ) );
 				}
 			}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 			if( band_reference == 0xffffffffUL )
 			{
 				band_data_offset      = 0;
@@ -3224,11 +3231,11 @@ int libmodi_internal_handle_open_read_udif_image(
 				goto on_error;
 			}
 			result = libmodi_udif_xml_plist_read_file_io_handle(
-				  udif_xml_plist,
-				  file_io_handle,
-				  udif_resource_file->xml_plist_offset,
-				  udif_resource_file->xml_plist_size,
-				  error );
+			          udif_xml_plist,
+			          file_io_handle,
+			          udif_resource_file->xml_plist_offset,
+			          udif_resource_file->xml_plist_size,
+			          error );
 
 			if( result == -1 )
 			{
@@ -3632,12 +3639,12 @@ ssize_t libmodi_handle_read_buffer(
 		file_io_handle = (intptr_t *) internal_handle->file_io_handle;
 	}
 	read_count = libfdata_stream_read_buffer(
-		      internal_handle->data_stream,
-		      file_io_handle,
-		      buffer,
-		      buffer_size,
-		      0,
-		      error );
+	              internal_handle->data_stream,
+	              file_io_handle,
+	              buffer,
+	              buffer_size,
+	              0,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -3754,13 +3761,13 @@ ssize_t libmodi_handle_read_buffer_at_offset(
 		file_io_handle = (intptr_t *) internal_handle->file_io_handle;
 	}
 	read_count = libfdata_stream_read_buffer_at_offset(
-		      internal_handle->data_stream,
-		      file_io_handle,
-		      buffer,
-		      buffer_size,
-		      offset,
-		      0,
-		      error );
+	              internal_handle->data_stream,
+	              file_io_handle,
+	              buffer,
+	              buffer_size,
+	              offset,
+	              0,
+	              error );
 
 	if( read_count == -1 )
 	{

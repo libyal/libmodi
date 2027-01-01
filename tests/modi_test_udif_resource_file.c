@@ -319,6 +319,7 @@ int modi_test_udif_resource_file_read_data(
 
 	libcerror_error_t *error                    = NULL;
 	libmodi_udif_resource_file_t *resource_file = NULL;
+	void *memcpy_result                         = NULL;
 	size_t field_offset                         = 0;
 	int field_index                             = 0;
 	int result                                  = 0;
@@ -497,10 +498,14 @@ int modi_test_udif_resource_file_read_data(
 	{
 		field_offset = field_offsets[ field_index ];
 
-		memory_copy(
-		 saved_bytes,
-		 &( modi_test_udif_resource_file_data1[ field_offset ] ),
-		 8 );
+		memcpy_result = memory_copy(
+		                 saved_bytes,
+		                 &( modi_test_udif_resource_file_data1[ field_offset ] ),
+		                 8 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "memcpy_result",
+		 memcpy_result );
 
 		byte_stream_copy_from_uint64_big_endian(
 		 &( modi_test_udif_resource_file_data1[ field_offset ] ),
@@ -512,10 +517,14 @@ int modi_test_udif_resource_file_read_data(
 		          512,
 		          &error );
 
-		memory_copy(
-		 &( modi_test_udif_resource_file_data1[ field_offset ] ),
-		 saved_bytes,
-		 8 );
+		memcpy_result = memory_copy(
+		                 &( modi_test_udif_resource_file_data1[ field_offset ] ),
+		                 saved_bytes,
+		                 8 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "memcpy_result",
+		 memcpy_result );
 
 		MODI_TEST_ASSERT_EQUAL_INT(
 		 "result",

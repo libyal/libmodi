@@ -30,8 +30,8 @@
 #include "libmodi_libbfio.h"
 #include "libmodi_libcerror.h"
 #include "libmodi_libcnotify.h"
-#include "libmodi_libfdata.h"
 #include "libmodi_libfcache.h"
+#include "libmodi_libfdata.h"
 #include "libmodi_unused.h"
 
 /* Creates block chunks data handle
@@ -387,92 +387,95 @@ ssize_t libmodi_block_chunks_data_handle_read_segment_data(
 		}
 		segment_data_offset = (size_t) segment_data_size;
 	}
-	else while( segment_data_size > 0 )
+	else
 	{
-		if( libfdata_list_get_element_value_at_offset(
-		     data_handle->block_chunks_list,
-		     (intptr_t *) file_io_handle,
-		     (libfdata_cache_t *) data_handle->block_chunks_cache,
-		     data_handle->current_offset,
-		     &element_index,
-		     &element_data_offset,
-		     (intptr_t **) &data_block,
-		     0,
-		     error ) != 1 )
+		while( segment_data_size > 0 )
 		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 "%s: unable to retrieve data block at offset: %" PRIi64 " (0x%08" PRIx64 ").",
-			 function,
-			 data_handle->current_offset,
-			 data_handle->current_offset );
+			if( libfdata_list_get_element_value_at_offset(
+			     data_handle->block_chunks_list,
+			     (intptr_t *) file_io_handle,
+			     (libfdata_cache_t *) data_handle->block_chunks_cache,
+			     data_handle->current_offset,
+			     &element_index,
+			     &element_data_offset,
+			     (intptr_t **) &data_block,
+			     0,
+			     error ) != 1 )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+				 "%s: unable to retrieve data block at offset: %" PRIi64 " (0x%08" PRIx64 ").",
+				 function,
+				 data_handle->current_offset,
+				 data_handle->current_offset );
 
-			return( -1 );
-		}
-		if( data_block == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid data block.",
-			 function );
+				return( -1 );
+			}
+			if( data_block == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: invalid data block.",
+				 function );
 
-			return( -1 );
-		}
-		if( data_block->data == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
-			 "%s: invalid data block - missing data.",
-			 function );
+				return( -1 );
+			}
+			if( data_block->data == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: invalid data block - missing data.",
+				 function );
 
-			return( -1 );
-		}
-		if( ( element_data_offset < 0 )
-		 || ( (size64_t) element_data_offset >= data_block->data_size ) )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-			 "%s: invalid element data offset value out of bounds.",
-			 function );
+				return( -1 );
+			}
+			if( ( element_data_offset < 0 )
+			 || ( (size64_t) element_data_offset >= data_block->data_size ) )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+				 "%s: invalid element data offset value out of bounds.",
+				 function );
 
-			return( -1 );
-		}
-		read_size = data_block->data_size - element_data_offset;
+				return( -1 );
+			}
+			read_size = data_block->data_size - element_data_offset;
 
-		if( read_size > segment_data_size )
-		{
-			read_size = segment_data_size;
-		}
-		if( memory_copy(
-		     &( segment_data[ segment_data_offset ] ),
-		     &( ( data_block->data )[ element_data_offset ] ),
-		     read_size ) == NULL )
-		{
-			libcerror_error_set(
-			 error,
-			 LIBCERROR_ERROR_DOMAIN_MEMORY,
-			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
-			 "%s: unable to copy block data.",
-			 function );
+			if( read_size > segment_data_size )
+			{
+				read_size = segment_data_size;
+			}
+			if( memory_copy(
+			     &( segment_data[ segment_data_offset ] ),
+			     &( ( data_block->data )[ element_data_offset ] ),
+			     read_size ) == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_MEMORY,
+				 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+				 "%s: unable to copy block data.",
+				 function );
 
-			return( -1 );
-		}
-		segment_data_offset += read_size;
-		segment_data_size   -= read_size;
+				return( -1 );
+			}
+			segment_data_offset += read_size;
+			segment_data_size   -= read_size;
 
-		data_handle->current_offset += read_size;
+			data_handle->current_offset += read_size;
 
-		if( (size64_t) data_handle->current_offset >= data_handle->data_size )
-		{
-			break;
+			if( (size64_t) data_handle->current_offset >= data_handle->data_size )
+			{
+				break;
+			}
 		}
 	}
 	return( (ssize_t) segment_data_offset );

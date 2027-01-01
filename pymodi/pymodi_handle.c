@@ -27,9 +27,9 @@
 #endif
 
 #include "pymodi_error.h"
-#include "pymodi_handle.h"
 #include "pymodi_file_object_io_handle.h"
 #include "pymodi_file_objects_io_pool.h"
+#include "pymodi_handle.h"
 #include "pymodi_integer.h"
 #include "pymodi_libbfio.h"
 #include "pymodi_libcerror.h"
@@ -530,7 +530,7 @@ PyObject *pymodi_handle_open(
 	if( result == -1 )
 	{
 		pymodi_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type Unicode.",
 		 function );
 
@@ -562,7 +562,7 @@ PyObject *pymodi_handle_open(
 
 		result = libmodi_handle_open_wide(
 		          pymodi_handle->handle,
-	                  filename_wide,
+		          filename_wide,
 		          LIBMODI_OPEN_READ,
 		          &error );
 
@@ -587,16 +587,16 @@ PyObject *pymodi_handle_open(
 		}
 #if PY_MAJOR_VERSION >= 3
 		filename_narrow = PyBytes_AsString(
-				   utf8_string_object );
+		                   utf8_string_object );
 #else
 		filename_narrow = PyString_AsString(
-				   utf8_string_object );
+		                   utf8_string_object );
 #endif
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libmodi_handle_open(
 		          pymodi_handle->handle,
-	                  filename_narrow,
+		          filename_narrow,
 		          LIBMODI_OPEN_READ,
 		          &error );
 
@@ -604,7 +604,8 @@ PyObject *pymodi_handle_open(
 
 		Py_DecRef(
 		 utf8_string_object );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		if( result != 1 )
 		{
 			pymodi_error_raise(
@@ -627,17 +628,17 @@ PyObject *pymodi_handle_open(
 
 #if PY_MAJOR_VERSION >= 3
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyBytes_Type );
+	          string_object,
+	          (PyObject *) &PyBytes_Type );
 #else
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyString_Type );
+	          string_object,
+	          (PyObject *) &PyString_Type );
 #endif
 	if( result == -1 )
 	{
 		pymodi_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type string.",
 		 function );
 
@@ -649,16 +650,16 @@ PyObject *pymodi_handle_open(
 
 #if PY_MAJOR_VERSION >= 3
 		filename_narrow = PyBytes_AsString(
-				   string_object );
+		                   string_object );
 #else
 		filename_narrow = PyString_AsString(
-				   string_object );
+		                   string_object );
 #endif
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libmodi_handle_open(
 		          pymodi_handle->handle,
-	                  filename_narrow,
+		          filename_narrow,
 		          LIBMODI_OPEN_READ,
 		          &error );
 
@@ -839,6 +840,8 @@ PyObject *pymodi_handle_open_band_data_files(
 	libcerror_error_t *error = NULL;
 	static char *function    = "pymodi_handle_open_band_data_files";
 	int result               = 0;
+
+	PYMODI_UNREFERENCED_PARAMETER( arguments )
 
 	if( pymodi_handle == NULL )
 	{

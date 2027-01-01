@@ -1108,7 +1108,8 @@ int libmodi_bzip_read_huffman_tree(
 
 		return( -1 );
 	}
-/* TODO build tree inside fill array loop ? */
+	/* TODO build tree inside fill array loop ?
+	 */
 	if( libmodi_huffman_tree_build(
 	     huffman_tree,
 	     code_size_array,

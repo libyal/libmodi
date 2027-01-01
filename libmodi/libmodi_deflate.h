@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _LIBMODI_DEFLATE_COMPRESSION_H )
-#define _LIBMODI_DEFLATE_COMPRESSION_H
+#if !defined( _LIBMODI_DEFLATE_H )
+#define _LIBMODI_DEFLATE_H
 
 #include <common.h>
 #include <types.h>
@@ -110,5 +110,5 @@ int libmodi_deflate_decompress_zlib(
 }
 #endif
 
-#endif /* !defined( _LIBMODI_DEFLATE_COMPRESSION_H ) */
+#endif /* !defined( _LIBMODI_DEFLATE_H ) */
 

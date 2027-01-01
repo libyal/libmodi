@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "modi_test_function_hooks.h"
 #include "modi_test_libcerror.h"
 #include "modi_test_libmodi.h"
 #include "modi_test_macros.h"
@@ -70,9 +71,60 @@ int modi_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( MODI_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure */
+	result = libmodi_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	modi_test_fclose_attempts_before_fail = 0;
+
+	result = libmodi_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( modi_test_fclose_attempts_before_fail != -1 )
+	{
+		modi_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libmodi_notify_stream_close(
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( MODI_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -175,9 +227,59 @@ int modi_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( MODI_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure */
+	result = libmodi_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	modi_test_fclose_attempts_before_fail = 0;
+
+	result = libmodi_notify_stream_close(
+	          &error );
+
+	if( modi_test_fclose_attempts_before_fail != -1 )
+	{
+		modi_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libmodi_notify_stream_close(
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( MODI_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -207,23 +309,22 @@ int main(
 
 	MODI_TEST_RUN(
 	 "libmodi_notify_set_verbose",
-	 modi_test_notify_set_verbose )
+	 modi_test_notify_set_verbose );
 
 	MODI_TEST_RUN(
 	 "libmodi_notify_set_stream",
-	 modi_test_notify_set_stream )
+	 modi_test_notify_set_stream );
 
 	MODI_TEST_RUN(
 	 "libmodi_notify_stream_open",
-	 modi_test_notify_stream_open )
+	 modi_test_notify_stream_open );
 
 	MODI_TEST_RUN(
 	 "libmodi_notify_stream_close",
-	 modi_test_notify_stream_close )
+	 modi_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

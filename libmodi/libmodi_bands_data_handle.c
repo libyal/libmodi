@@ -30,8 +30,8 @@
 #include "libmodi_libbfio.h"
 #include "libmodi_libcerror.h"
 #include "libmodi_libcnotify.h"
-#include "libmodi_libfdata.h"
 #include "libmodi_libfcache.h"
+#include "libmodi_libfdata.h"
 #include "libmodi_unused.h"
 
 /* Creates bands data handle

@@ -20,8 +20,8 @@
  */
 
 #include <common.h>
-#include <memory.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -31,6 +31,7 @@
 #include "modi_test_libcerror.h"
 #include "modi_test_libcnotify.h"
 #include "modi_test_macros.h"
+#include "modi_test_memory.h"
 #include "modi_test_unused.h"
 
 #include "../libmodi/libmodi_bit_stream.h"
@@ -2043,11 +2044,20 @@ on_error:
 int modi_test_bzip_decompress(
      void )
 {
+	uint8_t corrupted_data[ 128 ];
 	uint8_t uncompressed_data[ 512 ];
 
-	libcerror_error_t *error      = NULL;
-	size_t uncompressed_data_size = 0;
-	int result                    = 0;
+	libcerror_error_t *error        = NULL;
+	void *memcpy_result             = NULL;
+	size_t truncated_size           = 0;
+	size_t uncompressed_data_size   = 0;
+	int result                      = 0;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 16;
+	int number_of_memset_fail_tests = 6;
+	int test_number                 = 0;
+#endif
 
 	/* Test regular cases
 	 */
@@ -2117,7 +2127,28 @@ int modi_test_bzip_decompress(
 	 result,
 	 0 );
 
-/* TODO: test uncompressed data too small */
+	/* Test uncompressed data too small
+	 */
+	uncompressed_data_size = 10;
+
+	result = libmodi_bzip_decompress(
+	          modi_test_bzip_compressed_data1,
+	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	/* Test error cases
 	 */
@@ -2126,6 +2157,25 @@ int modi_test_bzip_decompress(
 	result = libmodi_bzip_decompress(
 	          NULL,
 	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_bzip_decompress(
+	          modi_test_bzip_compressed_data1,
+	          10,
 	          uncompressed_data,
 	          &uncompressed_data_size,
 	          &error );
@@ -2198,6 +2248,264 @@ int modi_test_bzip_decompress(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test invalid stream header
+	 */
+	memcpy_result = memory_copy(
+	                 corrupted_data,
+	                 modi_test_bzip_compressed_data1,
+	                 117 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	corrupted_data[ 0 ] = 'X';
+	uncompressed_data_size = 512;
+
+	result = libmodi_bzip_decompress(
+	          corrupted_data,
+	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test unsupported block signature
+	 */
+	corrupted_data[ 0 ] = 'B';
+	corrupted_data[ 4 ] = 0xff;
+	uncompressed_data_size = 512;
+
+	result = libmodi_bzip_decompress(
+	          corrupted_data,
+	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test randomized flag set in block header
+	 */
+	memcpy_result = memory_copy(
+	                 corrupted_data,
+	                 modi_test_bzip_compressed_data1,
+	                 117 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	corrupted_data[ 14 ] |= 0x80;
+	uncompressed_data_size = 512;
+
+	result = libmodi_bzip_decompress(
+	          corrupted_data,
+	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test out-of-bounds origin pointer
+	 */
+	memcpy_result = memory_copy(
+	                 corrupted_data,
+	                 modi_test_bzip_compressed_data1,
+	                 117 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	corrupted_data[ 14 ] = 0x7f;
+	corrupted_data[ 15 ] = 0xff;
+	corrupted_data[ 16 ] = 0xff;
+	uncompressed_data_size = 512;
+
+	result = libmodi_bzip_decompress(
+	          corrupted_data,
+	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test checksum mismatch
+	 */
+	memcpy_result = memory_copy(
+	                 corrupted_data,
+	                 modi_test_bzip_compressed_data1,
+	                 117 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	corrupted_data[ 115 ] ^= 0xff;
+	uncompressed_data_size = 512;
+
+	result = libmodi_bzip_decompress(
+	          corrupted_data,
+	          117,
+	          uncompressed_data,
+	          &uncompressed_data_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test truncated streams across every boundary
+	 */
+	for( truncated_size = 14;
+	     truncated_size < 115;
+	     truncated_size++ )
+	{
+		uncompressed_data_size = 512;
+
+		result = libmodi_bzip_decompress(
+		          modi_test_bzip_compressed_data1,
+		          truncated_size,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_MODI_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		uncompressed_data_size = 512;
+
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_bzip_decompress(
+		          modi_test_bzip_compressed_data1,
+		          117,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		if( modi_test_malloc_attempts_before_fail != -1 )
+		{
+			modi_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		uncompressed_data_size = 512;
+
+		modi_test_memset_attempts_before_fail = test_number;
+
+		result = libmodi_bzip_decompress(
+		          modi_test_bzip_compressed_data1,
+		          117,
+		          uncompressed_data,
+		          &uncompressed_data_size,
+		          &error );
+
+		if( modi_test_memset_attempts_before_fail != -1 )
+		{
+			modi_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
 
 	return( 1 );
 

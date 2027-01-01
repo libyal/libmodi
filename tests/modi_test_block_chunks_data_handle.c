@@ -545,6 +545,7 @@ int modi_test_block_chunks_data_handle_read_segment_data(
 	libcerror_error_t *error                        = NULL;
 	libmodi_block_chunks_data_handle_t *data_handle = NULL;
 	libmodi_io_handle_t *io_handle                  = NULL;
+	void *memset_result                             = NULL;
 	size_t byte_index                               = 0;
 	ssize_t read_count                              = 0;
 	int result                                      = 0;
@@ -737,10 +738,14 @@ int modi_test_block_chunks_data_handle_read_segment_data(
 	 */
 	data_handle->current_offset = 0;
 
-	memory_set(
-	 read_buffer,
-	 0xaa,
-	 128 );
+	memset_result = memory_set(
+	                 read_buffer,
+	                 0xaa,
+	                 128 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 
 	read_count = libmodi_block_chunks_data_handle_read_segment_data(
 	              data_handle,

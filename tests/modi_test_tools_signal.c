@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "modi_test_function_hooks.h"
 #include "modi_test_libcerror.h"
 #include "modi_test_macros.h"
 #include "modi_test_unused.h"
@@ -75,7 +76,8 @@ on_error:
 
 #if defined( _MSC_VER )
 
-	/* TODO add tests for moditools_signal_initialize_memory_debug */
+	/* TODO add tests for moditools_signal_initialize_memory_debug
+	 */
 
 #endif /* defined( _MSC_VER ) */
 
@@ -123,6 +125,35 @@ int modi_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( MODI_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	modi_test_signal_attempts_before_fail = 0;
+
+	result = moditools_signal_attach(
+	          modi_test_tools_signal_handler_function,
+	          &error );
+
+	if( modi_test_signal_attempts_before_fail != -1 )
+	{
+		modi_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( MODI_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -157,6 +188,47 @@ int modi_test_tools_signal_detach(
 	 "error",
 	 error );
 
+#if !defined( WINAPI ) && defined( MODI_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	modi_test_signal_attempts_before_fail = 0;
+
+	result = moditools_signal_detach(
+	          &error );
+
+	if( modi_test_signal_attempts_before_fail != -1 )
+	{
+		modi_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = moditools_signal_detach(
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( MODI_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -187,11 +259,12 @@ int main(
 
 	MODI_TEST_RUN(
 	 "moditools_signal_handler",
-	 modi_test_tools_signal_handler )
+	 modi_test_tools_signal_handler );
 
 #if defined( _MSC_VER )
 
-	/* TODO add tests for moditools_signal_initialize_memory_debug */
+	/* TODO add tests for moditools_signal_initialize_memory_debug
+	 */
 
 #endif /* defined( _MSC_VER ) */
 
@@ -199,15 +272,14 @@ int main(
 
 	MODI_TEST_RUN(
 	 "moditools_signal_attach",
-	 modi_test_tools_signal_attach )
+	 modi_test_tools_signal_attach );
 
 	MODI_TEST_RUN(
 	 "moditools_signal_detach",
-	 modi_test_tools_signal_detach )
+	 modi_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

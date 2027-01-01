@@ -20,8 +20,8 @@
  */
 
 #include <common.h>
-#include <memory.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -2330,7 +2330,8 @@ int modi_test_deflate_read_block(
 	 "error",
 	 error );
 
-/* TODO: test uncompressed data too small */
+	/* TODO: test uncompressed data too small
+	 */
 
 	/* Clean up
 	 */

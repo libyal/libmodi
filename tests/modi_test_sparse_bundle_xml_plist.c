@@ -555,7 +555,8 @@ int modi_test_sparse_bundle_xml_plist_read_data(
 	}
 
 #if defined( HAVE_MODI_TEST_MEMORY ) && defined( BOGUS )
-	/* TODO handle "out of dynamic memory in yy_scan_buffer()" */
+		/* TODO handle "out of dynamic memory in yy_scan_buffer()"
+	 */
 
 	/* Test libmodi_sparse_bundle_xml_plist_read_data with malloc failing in libfplist_property_list_initialize
 	 */

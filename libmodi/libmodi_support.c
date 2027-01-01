@@ -662,7 +662,8 @@ int libmodi_check_file_signature_file_io_handle(
 			return( 1 );
 		}
 	}
-/* TODO improve check for sparse bundles and uncompressed UDIF */
+	/* TODO improve check for sparse bundles and uncompressed UDIF
+	 */
 	if( memory_compare(
 	     header_signature,
 	     "<?xml",
@@ -677,7 +678,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }

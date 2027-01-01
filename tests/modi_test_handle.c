@@ -264,7 +264,7 @@ int modi_test_handle_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_MODI_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
+	int number_of_malloc_fail_tests = 4;
 	int number_of_memset_fail_tests = 1;
 	int test_number                 = 0;
 #endif
@@ -494,9 +494,9 @@ int modi_test_handle_open(
 {
 	char narrow_source[ 256 ];
 
-	libcerror_error_t *error = NULL;
-	libmodi_handle_t *handle = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	libmodi_handle_t *handle        = NULL;
+	int result                      = 0;
 
 #if defined( HAVE_MODI_TEST_MEMORY )
 	int number_of_malloc_fail_tests = 4;
@@ -4629,10 +4629,13 @@ void modi_test_handle_write_udif_entry(
       uint64_t data_offset,
       uint64_t data_size )
 {
-	memory_set(
-	 entry,
-	 0,
-	 40 );
+	if( memory_set(
+	     entry,
+	     0,
+	     40 ) == NULL )
+	{
+		return;
+	}
 
 	byte_stream_copy_from_uint32_big_endian(
 	 &( entry[ 0 ] ),
@@ -4670,10 +4673,13 @@ size_t modi_test_handle_build_udif_image(
 
 	if( data_fork_size > 0 )
 	{
-		memory_copy(
-		 image_buffer,
-		 data_fork,
-		 data_fork_size );
+		if( memory_copy(
+		     image_buffer,
+		     data_fork,
+		     data_fork_size ) == NULL )
+		{
+			return( 0 );
+		}
 	}
 	if( ( mish_table != NULL )
 	 && ( mish_table_size > 0 ) )
@@ -4697,17 +4703,23 @@ size_t modi_test_handle_build_udif_image(
 		xml_plist_size = narrow_string_length(
 		                  xml_plist );
 
-		memory_copy(
-		 &( image_buffer[ data_fork_size ] ),
-		 xml_plist,
-		 xml_plist_size );
+		if( memory_copy(
+		     &( image_buffer[ data_fork_size ] ),
+		     xml_plist,
+		     xml_plist_size ) == NULL )
+		{
+			return( 0 );
+		}
 	}
 	koly = &( image_buffer[ data_fork_size + xml_plist_size ] );
 
-	memory_set(
-	 koly,
-	 0,
-	 512 );
+	if( memory_set(
+	     koly,
+	     0,
+	     512 ) == NULL )
+	{
+		return( 0 );
+	}
 
 	koly[ 0 ] = 'k';
 	koly[ 1 ] = 'o';
@@ -5884,6 +5896,1835 @@ on_error:
 	return( 0 );
 }
 
+#if defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT )
+
+/* Tests the libmodi_internal_handle_set_bands_directory_path function
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_internal_handle_set_bands_directory_path(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libmodi_handle_t *handle        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 4;
+	int test_number                 = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = libmodi_handle_initialize(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases (including replacing an already set path)
+	 */
+	result = libmodi_internal_handle_set_bands_directory_path(
+	          (libmodi_internal_handle_t *) handle,
+	          "test_bundle",
+	          11,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_internal_handle_set_bands_directory_path(
+	          (libmodi_internal_handle_t *) handle,
+	          "test_bundle_2",
+	          13,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libmodi_internal_handle_set_bands_directory_path(
+	          NULL,
+	          "test_bundle",
+	          11,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_set_bands_directory_path(
+	          (libmodi_internal_handle_t *) handle,
+	          NULL,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_set_bands_directory_path(
+	          (libmodi_internal_handle_t *) handle,
+	          "test_bundle",
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_internal_handle_set_bands_directory_path(
+		          (libmodi_internal_handle_t *) handle,
+		          "test_bundle",
+		          11,
+		          &error );
+
+		if( modi_test_malloc_attempts_before_fail != -1 )
+		{
+			modi_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = libmodi_handle_free(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( handle != NULL )
+	{
+		libmodi_handle_free(
+		 &handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+
+/* Tests the libmodi_internal_handle_set_bands_directory_path_wide function
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_internal_handle_set_bands_directory_path_wide(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	libmodi_handle_t *handle        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 4;
+	int test_number                 = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = libmodi_handle_initialize(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases (including replacing an already set path)
+	 */
+	result = libmodi_internal_handle_set_bands_directory_path_wide(
+	          (libmodi_internal_handle_t *) handle,
+	          L"test_bundle",
+	          11,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_internal_handle_set_bands_directory_path_wide(
+	          (libmodi_internal_handle_t *) handle,
+	          L"test_bundle_2",
+	          13,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libmodi_internal_handle_set_bands_directory_path_wide(
+	          NULL,
+	          L"test_bundle",
+	          11,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_set_bands_directory_path_wide(
+	          (libmodi_internal_handle_t *) handle,
+	          NULL,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_set_bands_directory_path_wide(
+	          (libmodi_internal_handle_t *) handle,
+	          L"test_bundle",
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_internal_handle_set_bands_directory_path_wide(
+		          (libmodi_internal_handle_t *) handle,
+		          L"test_bundle",
+		          11,
+		          &error );
+
+		if( modi_test_malloc_attempts_before_fail != -1 )
+		{
+			modi_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			MODI_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			MODI_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = libmodi_handle_free(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( handle != NULL )
+	{
+		libmodi_handle_free(
+		 &handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+/* Tests the libmodi_internal_handle_open_band_data_file and wide functions
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_internal_handle_open_band_data_file(
+     void )
+{
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	char temp_dir[ 64 ];
+	char bands_dir[ 128 ];
+	char band_file[ 160 ];
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	wchar_t wide_bands_dir[ 128 ];
+	size_t char_index                      = 0;
+#endif
+	FILE *file_stream                      = NULL;
+	int dir_created                        = 0;
+#endif
+	libbfio_pool_t *file_io_pool           = NULL;
+	libcerror_error_t *error               = NULL;
+	libmodi_handle_t *handle               = NULL;
+	libmodi_internal_handle_t *internal    = NULL;
+	system_character_t *saved_bands_path   = NULL;
+	size_t saved_bands_path_size           = 0;
+	int result                             = 0;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests        = 6;
+	int test_number                        = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = libmodi_handle_initialize(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	internal = (libmodi_internal_handle_t *) handle;
+	internal->access_flags = LIBMODI_ACCESS_FLAG_READ;
+
+	result = libbfio_pool_initialize(
+	          &file_io_pool,
+	          4,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_pool",
+	 file_io_pool );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test NULL handle error cases
+	 */
+	result = libmodi_internal_handle_open_band_data_file(
+	          NULL,
+	          file_io_pool,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	result = libmodi_internal_handle_open_band_data_file_wide(
+	          NULL,
+	          file_io_pool,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+#endif
+
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	narrow_string_snprintf(
+	 temp_dir,
+	 sizeof( temp_dir ),
+	 "tmp_modi_band_%d",
+	 (int) getpid() );
+
+	if( mkdir(
+	     temp_dir,
+	     0755 ) == 0 )
+	{
+		dir_created = 1;
+
+		narrow_string_snprintf(
+		 bands_dir,
+		 sizeof( bands_dir ),
+		 "%s/bands",
+		 temp_dir );
+
+		mkdir(
+		 bands_dir,
+		 0755 );
+
+		narrow_string_snprintf(
+		 band_file,
+		 sizeof( band_file ),
+		 "%s/0",
+		 bands_dir );
+
+		file_stream = file_stream_open(
+		               band_file,
+		               FILE_STREAM_BINARY_OPEN_WRITE );
+
+		if( file_stream != NULL )
+		{
+			file_stream_write(
+			 file_stream,
+			 "banddata",
+			 8 );
+
+			file_stream_close(
+			 file_stream );
+
+			file_stream = NULL;
+		}
+		result = libmodi_internal_handle_set_bands_directory_path(
+		          internal,
+		          temp_dir,
+		          narrow_string_length(
+		           temp_dir ),
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test existing band 0 and non-existing band 1 (narrow)
+		 */
+		result = libmodi_internal_handle_open_band_data_file(
+		          internal,
+		          file_io_pool,
+		          0,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libmodi_internal_handle_open_band_data_file(
+		          internal,
+		          file_io_pool,
+		          1,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test invalid pool error case (narrow)
+		 */
+		result = libmodi_internal_handle_open_band_data_file(
+		          internal,
+		          NULL,
+		          0,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
+		{
+			modi_test_malloc_attempts_before_fail = test_number;
+
+			result = libmodi_internal_handle_open_band_data_file(
+			          internal,
+			          file_io_pool,
+			          0,
+			          &error );
+
+			if( modi_test_malloc_attempts_before_fail != -1 )
+			{
+				modi_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				MODI_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				MODI_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+		}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+		for( char_index = 0;
+		     bands_dir[ char_index ] != 0;
+		     char_index++ )
+		{
+			if( bands_dir[ char_index ] == '/' )
+			{
+				wide_bands_dir[ char_index ] = (wchar_t) LIBCPATH_SEPARATOR;
+			}
+			else
+			{
+				wide_bands_dir[ char_index ] = (wchar_t) bands_dir[ char_index ];
+			}
+		}
+		wide_bands_dir[ char_index ] = 0;
+
+		saved_bands_path      = internal->bands_directory_path;
+		saved_bands_path_size = internal->bands_directory_path_size;
+
+		internal->bands_directory_path      = (system_character_t *) wide_bands_dir;
+		internal->bands_directory_path_size = char_index + 1;
+
+		/* Reset pool for wide tests
+		 */
+		result = libbfio_pool_free(
+		          &file_io_pool,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libbfio_pool_initialize(
+		          &file_io_pool,
+		          4,
+		          0,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test existing band 0 and non-existing band 1 (wide)
+		 */
+		result = libmodi_internal_handle_open_band_data_file_wide(
+		          internal,
+		          file_io_pool,
+		          0,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libmodi_internal_handle_open_band_data_file_wide(
+		          internal,
+		          file_io_pool,
+		          1,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test invalid pool error case (wide)
+		 */
+		result = libmodi_internal_handle_open_band_data_file_wide(
+		          internal,
+		          NULL,
+		          0,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
+		{
+			modi_test_malloc_attempts_before_fail = test_number;
+
+			result = libmodi_internal_handle_open_band_data_file_wide(
+			          internal,
+			          file_io_pool,
+			          0,
+			          &error );
+
+			if( modi_test_malloc_attempts_before_fail != -1 )
+			{
+				modi_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				MODI_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				MODI_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
+		}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
+
+		internal->bands_directory_path      = saved_bands_path;
+		internal->bands_directory_path_size = saved_bands_path_size;
+		saved_bands_path                    = NULL;
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+		result = libbfio_pool_close_all(
+		          file_io_pool,
+		          &error );
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		MODI_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		unlink(
+		 band_file );
+		rmdir(
+		 bands_dir );
+		rmdir(
+		 temp_dir );
+
+		dir_created = 0;
+	}
+#endif /* defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 ) */
+
+	/* Clean up
+	 */
+	result = libbfio_pool_free(
+	          &file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_pool",
+	 file_io_pool );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_handle_free(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( saved_bands_path != NULL )
+	{
+		internal->bands_directory_path      = saved_bands_path;
+		internal->bands_directory_path_size = saved_bands_path_size;
+	}
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+#if defined( HAVE_UNISTD_H ) && defined( HAVE_SYS_STAT_H ) && !defined( __MINGW32__ ) && !defined( _WIN32 )
+	if( dir_created != 0 )
+	{
+		unlink(
+		 band_file );
+		rmdir(
+		 bands_dir );
+		rmdir(
+		 temp_dir );
+	}
+#endif
+	if( handle != NULL )
+	{
+		libmodi_handle_free(
+		 &handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests internal open_read and band_data_files error paths
+ * Returns 1 if successful or 0 if not
+ */
+int modi_test_internal_handle_open_read_errors(
+     void )
+{
+	uint8_t dummy_data[ 64 ];
+
+	libbfio_handle_t *file_io_handle    = NULL;
+	libbfio_pool_t *file_io_pool        = NULL;
+	libcerror_error_t *error            = NULL;
+	libmodi_handle_t *handle            = NULL;
+	libmodi_internal_handle_t *internal = NULL;
+	libmodi_io_handle_t *saved_io       = NULL;
+	void *memset_result                 = NULL;
+	size64_t media_size                 = 0;
+	int image_type                      = 0;
+	int result                          = 0;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	int number_of_malloc_fail_tests     = 10;
+	int test_number                     = 0;
+#endif
+
+	/* Initialize test
+	 */
+	memset_result = memory_set(
+	                 dummy_data,
+	                 0,
+	                 64 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libmodi_handle_initialize(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	internal = (libmodi_internal_handle_t *) handle;
+
+	result = modi_test_open_file_io_handle(
+	          &file_io_handle,
+	          dummy_data,
+	          64,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_pool_initialize(
+	          &file_io_pool,
+	          1,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test NULL handle on internal open_read functions
+	 */
+	result = libmodi_internal_handle_open_read(
+	          NULL,
+	          file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read(
+	          internal,
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read_sparse_bundle(
+	          NULL,
+	          file_io_handle,
+	          64,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read_sparse_bundle(
+	          internal,
+	          NULL,
+	          64,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read_sparse_image(
+	          NULL,
+	          file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read_sparse_image(
+	          internal,
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read_udif_image(
+	          NULL,
+	          file_io_handle,
+	          64,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_read_udif_image(
+	          internal,
+	          NULL,
+	          64,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test open_band_data_files and file_io_pool error paths
+	 */
+	result = libmodi_handle_open_band_data_files(
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_open_band_data_files(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test write access flag, missing number_of_bands, already-set pool, and malloc failures
+	 */
+	internal->access_flags = LIBMODI_ACCESS_FLAG_WRITE;
+
+	result = libmodi_handle_open_band_data_files(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal->access_flags           = LIBMODI_ACCESS_FLAG_READ;
+	internal->io_handle->image_type  = LIBMODI_IMAGE_TYPE_SPARSE_BUNDLE;
+	internal->io_handle->number_of_bands = 0;
+
+	result = libmodi_handle_open_band_data_files(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_open_band_data_files_file_io_pool(
+	          handle,
+	          file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal->io_handle->number_of_bands = 1;
+	internal->band_data_file_io_pool     = file_io_pool;
+
+	result = libmodi_handle_open_band_data_files(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_open_band_data_files_file_io_pool(
+	          handle,
+	          file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal->band_data_file_io_pool = NULL;
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	for( test_number = 0;
+	     test_number < 3;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_handle_open_band_data_files(
+		          handle,
+		          &error );
+
+		modi_test_malloc_attempts_before_fail = -1;
+
+		if( error != NULL )
+		{
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif
+	internal->io_handle->image_type      = LIBMODI_IMAGE_TYPE_UNKNOWN;
+	internal->io_handle->number_of_bands = 0;
+	internal->access_flags               = 0;
+
+	/* Test missing io_handle error paths
+	 */
+	saved_io            = internal->io_handle;
+	internal->io_handle = NULL;
+
+	result = libmodi_handle_get_media_size(
+	          handle,
+	          &media_size,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_get_image_type(
+	          handle,
+	          &image_type,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal->access_flags = LIBMODI_ACCESS_FLAG_READ;
+
+	result = libmodi_handle_open_band_data_files(
+	          handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	internal->access_flags = 0;
+	internal->io_handle    = saved_io;
+	saved_io               = NULL;
+
+	/* Test set_band_data_files_path with valid values and malloc failure
+	 */
+	result = libmodi_handle_set_band_data_files_path(
+	          handle,
+	          "bands",
+	          5,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	result = libmodi_handle_set_band_data_files_path_wide(
+	          handle,
+	          L"bands",
+	          5,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif
+#if defined( HAVE_MODI_TEST_MEMORY )
+	modi_test_malloc_attempts_before_fail = 0;
+
+	result = libmodi_handle_set_band_data_files_path(
+	          handle,
+	          "bands",
+	          5,
+	          &error );
+
+	if( modi_test_malloc_attempts_before_fail != -1 )
+	{
+		modi_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	modi_test_malloc_attempts_before_fail = 0;
+
+	result = libmodi_handle_set_band_data_files_path_wide(
+	          handle,
+	          L"bands",
+	          5,
+	          &error );
+
+	if( modi_test_malloc_attempts_before_fail != -1 )
+	{
+		modi_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
+
+	result = libmodi_handle_open_band_data_files_file_io_pool(
+	          NULL,
+	          file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_open_band_data_files_file_io_pool(
+	          handle,
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_open_band_data_files_file_io_pool(
+	          handle,
+	          file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_band_data_files_file_io_pool(
+	          NULL,
+	          file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_band_data_files_file_io_pool(
+	          internal,
+	          NULL,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_internal_handle_open_band_data_files_file_io_pool(
+	          internal,
+	          file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test set_band_data_files_path error cases
+	 */
+	result = libmodi_handle_set_band_data_files_path(
+	          NULL,
+	          "bands",
+	          5,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_set_band_data_files_path(
+	          handle,
+	          NULL,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_set_band_data_files_path(
+	          handle,
+	          "bands",
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	result = libmodi_handle_set_band_data_files_path_wide(
+	          NULL,
+	          L"bands",
+	          5,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_set_band_data_files_path_wide(
+	          handle,
+	          NULL,
+	          0,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libmodi_handle_set_band_data_files_path_wide(
+	          handle,
+	          L"bands",
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+	/* Test libmodi_handle_open_wide with non-existing file and malloc fail
+	 */
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+	result = libmodi_handle_open_wide(
+	          handle,
+	          L"non_existing_modi_test_file.dmg",
+	          LIBMODI_OPEN_READ,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	MODI_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_MODI_TEST_MEMORY )
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_handle_open_wide(
+		          handle,
+		          L"non_existing_modi_test_file.dmg",
+		          LIBMODI_OPEN_READ,
+		          &error );
+
+		modi_test_malloc_attempts_before_fail = -1;
+
+		MODI_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		MODI_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	for( test_number = 0;
+	     test_number < 4;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_internal_handle_open_read_sparse_bundle(
+		          internal,
+		          file_io_handle,
+		          64,
+		          &error );
+
+		modi_test_malloc_attempts_before_fail = -1;
+
+		if( error != NULL )
+		{
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < 4;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_internal_handle_open_read_sparse_image(
+		          internal,
+		          file_io_handle,
+		          &error );
+
+		modi_test_malloc_attempts_before_fail = -1;
+
+		if( error != NULL )
+		{
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	for( test_number = 0;
+	     test_number < 4;
+	     test_number++ )
+	{
+		modi_test_malloc_attempts_before_fail = test_number;
+
+		result = libmodi_internal_handle_open_read_udif_image(
+		          internal,
+		          file_io_handle,
+		          64,
+		          &error );
+
+		modi_test_malloc_attempts_before_fail = -1;
+
+		if( error != NULL )
+		{
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_MODI_TEST_MEMORY ) */
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+	/* Clean up
+	 */
+	result = libbfio_pool_free(
+	          &file_io_pool,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_pool",
+	 file_io_pool );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = modi_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libmodi_handle_free(
+	          &handle,
+	          &error );
+
+	MODI_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "handle",
+	 handle );
+
+	MODI_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( handle != NULL )
+	{
+		libmodi_handle_free(
+		 &handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -5960,6 +7801,30 @@ int main(
 	MODI_TEST_RUN(
 	 "libmodi_handle_synthetic_udif",
 	 modi_test_handle_synthetic_udif );
+
+#if defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT )
+
+	MODI_TEST_RUN(
+	 "libmodi_internal_handle_set_bands_directory_path",
+	 modi_test_internal_handle_set_bands_directory_path );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+
+	MODI_TEST_RUN(
+	 "libmodi_internal_handle_set_bands_directory_path_wide",
+	 modi_test_internal_handle_set_bands_directory_path_wide );
+
+#endif
+
+	MODI_TEST_RUN(
+	 "libmodi_internal_handle_open_band_data_file",
+	 modi_test_internal_handle_open_band_data_file );
+
+	MODI_TEST_RUN(
+	 "libmodi_internal_handle_open_read_errors",
+	 modi_test_internal_handle_open_read_errors );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT ) */
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )
@@ -6165,36 +8030,6 @@ int main(
 		 modi_test_handle_signal_abort,
 		 handle );
 
-#if defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT )
-
-		/* TODO: add tests for libmodi_handle_set_bands_directory_path */
-
-#if defined( HAVE_WIDE_CHARACTER_TYPE )
-
-		/* TODO: add tests for libmodi_handle_set_bands_directory_path_wide */
-
-#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
-
-#endif /* defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT ) */
-
-		/* TODO: add tests for libmodi_handle_open_band_data_files */
-
-		/* TODO: add tests for libmodi_handle_open_band_data_files_file_io_pool */
-
-#if defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT )
-
-		/* TODO: add tests for libmodi_handle_open_band_data_file */
-
-#if defined( HAVE_WIDE_CHARACTER_TYPE )
-
-		/* TODO: add tests for libmodi_handle_open_band_data_file_wide */
-
-#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
-
-		/* TODO: add tests for libmodi_handle_open_read */
-
-#endif /* defined( __GNUC__ ) && !defined( LIBMODI_DLL_IMPORT ) */
-
 		MODI_TEST_RUN_WITH_ARGS(
 		 "libmodi_handle_read_buffer",
 		 modi_test_handle_read_buffer,
@@ -6205,10 +8040,6 @@ int main(
 		 modi_test_handle_read_buffer_at_offset,
 		 handle );
 
-		/* TODO: add tests for libmodi_handle_write_buffer */
-
-		/* TODO: add tests for libmodi_handle_write_buffer_at_offset */
-
 		MODI_TEST_RUN_WITH_ARGS(
 		 "libmodi_handle_seek_offset",
 		 modi_test_handle_seek_offset,
@@ -6218,8 +8049,6 @@ int main(
 		 "libmodi_handle_get_offset",
 		 modi_test_handle_get_offset,
 		 handle );
-
-		/* TODO: add tests for libmodi_handle_set_maximum_number_of_open_handles */
 
 		MODI_TEST_RUN_WITH_ARGS(
 		 "libmodi_handle_get_media_size",

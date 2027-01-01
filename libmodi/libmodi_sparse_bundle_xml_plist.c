@@ -87,7 +87,12 @@ int libmodi_sparse_bundle_xml_plist_initialize(
 		 "%s: unable to clear sparse bundle XML plist.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *sparse_bundle_xml_plist );
+
+		*sparse_bundle_xml_plist = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
@@ -226,7 +231,8 @@ int libmodi_sparse_bundle_xml_plist_read_data(
 
 			goto on_error;
 		}
-/* TODO implement */
+		/* TODO implement
+		 */
 		result = libfplist_property_get_sub_property_by_utf8_name(
 		          root_property,
 		          (uint8_t *) "CFBundleInfoDictionaryVersion",
@@ -247,7 +253,8 @@ int libmodi_sparse_bundle_xml_plist_read_data(
 		}
 		else if( result == 1 )
 		{
-/* TODO store version */
+			/* TODO store version
+			 */
 			if( libfplist_property_free(
 			     &sub_property,
 			     error ) != 1 )
@@ -330,7 +337,8 @@ int libmodi_sparse_bundle_xml_plist_read_data(
 		}
 		else if( result == 1 )
 		{
-/* TODO compare value against com.apple.diskimage.sparsebundle */
+			/* TODO compare value against com.apple.diskimage.sparsebundle
+			 */
 			if( libfplist_property_free(
 			     &sub_property,
 			     error ) != 1 )

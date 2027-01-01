@@ -91,7 +91,12 @@ int info_handle_initialize(
 		 "%s: unable to clear info handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *info_handle );
+
+		*info_handle = NULL;
+
+		return( -1 );
 	}
 	if( libmodi_handle_initialize(
 	     &( ( *info_handle )->input ),
@@ -430,7 +435,8 @@ int info_handle_image_fprint(
 		 "\tMedia size:\t\t%" PRIu64 " bytes\n",
 		 media_size );
 	}
-/* TODO add more info */
+	/* TODO add more info
+	 */
 	fprintf(
 	 info_handle->notify_stream,
 	 "\n" );

@@ -89,7 +89,12 @@ int libmodi_udif_block_table_entry_initialize(
 		 "%s: unable to clear block table entry.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *block_table_entry );
+
+		*block_table_entry = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

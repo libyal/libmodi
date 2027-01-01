@@ -90,7 +90,12 @@ int libmodi_sparse_image_header_initialize(
 		 "%s: unable to clear sparse image header.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *sparse_image_header );
+
+		*sparse_image_header = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

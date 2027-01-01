@@ -59,7 +59,12 @@ check_PROGRAMS = \
 	modi_test_sparse_image_header \
 	modi_test_support \
 	modi_test_system_string \
+	modi_test_tools_byte_size_string \
+	modi_test_tools_getopt \
 	modi_test_tools_info_handle \
+	modi_test_tools_mount_file_entry \
+	modi_test_tools_mount_file_system \
+	modi_test_tools_mount_handle \
 	modi_test_tools_output \
 	modi_test_tools_signal \
 	modi_test_udif_block_table \
@@ -164,6 +169,7 @@ modi_test_bzip_SOURCES = \
 	modi_test_libcnotify.h \
 	modi_test_libmodi.h \
 	modi_test_macros.h \
+	modi_test_memory.c modi_test_memory.h \
 	modi_test_unused.h
 
 modi_test_bzip_LDADD = \
@@ -250,6 +256,7 @@ modi_test_io_handle_LDADD = \
 	@LIBCERROR_LIBADD@
 
 modi_test_notify_SOURCES = \
+	modi_test_function_hooks.c modi_test_function_hooks.h \
 	modi_test_libcerror.h \
 	modi_test_libmodi.h \
 	modi_test_macros.h \
@@ -344,10 +351,34 @@ modi_test_system_string_LDADD = \
 	../libmodi/libmodi.la \
 	@LIBCERROR_LIBADD@
 
+modi_test_tools_byte_size_string_SOURCES = \
+	../moditools/byte_size_string.c ../moditools/byte_size_string.h \
+	modi_test_libcerror.h \
+	modi_test_macros.h \
+	modi_test_tools_byte_size_string.c \
+	modi_test_unused.h
+
+modi_test_tools_byte_size_string_LDADD = \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCERROR_LIBADD@
+
+modi_test_tools_getopt_SOURCES = \
+	../moditools/moditools_getopt.c ../moditools/moditools_getopt.h \
+	modi_test_macros.h \
+	modi_test_tools_getopt.c \
+	modi_test_unused.h
+
+modi_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	../libmodi/libmodi.la \
+	@LIBCERROR_LIBADD@
+
 modi_test_tools_info_handle_SOURCES = \
 	../moditools/byte_size_string.c ../moditools/byte_size_string.h \
 	../moditools/info_handle.c ../moditools/info_handle.h \
 	modi_test_libcerror.h \
+	modi_test_libmodi.h \
 	modi_test_macros.h \
 	modi_test_memory.c modi_test_memory.h \
 	modi_test_tools_info_handle.c \
@@ -355,6 +386,63 @@ modi_test_tools_info_handle_SOURCES = \
 
 modi_test_tools_info_handle_LDADD = \
 	@LIBCLOCALE_LIBADD@ \
+	../libmodi/libmodi.la \
+	@LIBCERROR_LIBADD@
+
+modi_test_tools_mount_file_entry_SOURCES = \
+	../moditools/mount_file_entry.c ../moditools/mount_file_entry.h \
+	../moditools/mount_file_system.c ../moditools/mount_file_system.h \
+	modi_test_functions.c modi_test_functions.h \
+	modi_test_libbfio.h \
+	modi_test_libcerror.h \
+	modi_test_libmodi.h \
+	modi_test_macros.h \
+	modi_test_memory.c modi_test_memory.h \
+	modi_test_tools_mount_file_entry.c \
+	modi_test_unused.h
+
+modi_test_tools_mount_file_entry_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libmodi/libmodi.la \
+	@LIBCERROR_LIBADD@
+
+modi_test_tools_mount_file_system_SOURCES = \
+	../moditools/mount_file_system.c ../moditools/mount_file_system.h \
+	modi_test_libcerror.h \
+	modi_test_libmodi.h \
+	modi_test_macros.h \
+	modi_test_memory.c modi_test_memory.h \
+	modi_test_tools_mount_file_system.c \
+	modi_test_unused.h
+
+modi_test_tools_mount_file_system_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libmodi/libmodi.la \
+	@LIBCERROR_LIBADD@
+
+modi_test_tools_mount_handle_SOURCES = \
+	../moditools/mount_file_entry.c ../moditools/mount_file_entry.h \
+	../moditools/mount_file_system.c ../moditools/mount_file_system.h \
+	../moditools/mount_handle.c ../moditools/mount_handle.h \
+	modi_test_libcerror.h \
+	modi_test_macros.h \
+	modi_test_memory.c modi_test_memory.h \
+	modi_test_tools_mount_handle.c \
+	modi_test_unused.h
+
+modi_test_tools_mount_handle_LDADD = \
+	@LIBCPATH_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libmodi/libmodi.la \
 	@LIBCERROR_LIBADD@
 
@@ -372,6 +460,7 @@ modi_test_tools_output_LDADD = \
 
 modi_test_tools_signal_SOURCES = \
 	../moditools/moditools_signal.c ../moditools/moditools_signal.h \
+	modi_test_function_hooks.c modi_test_function_hooks.h \
 	modi_test_libcerror.h \
 	modi_test_macros.h \
 	modi_test_tools_signal.c \
@@ -532,6 +621,9 @@ CLEANFILES = \
 	$(check_AUTOTESTS) \
 	*.exe \
 	*.tmp \
+	modi_test_tools_getopt.log \
+	modi_test_tools_info_handle.log \
+	modi_test_tools_output.log \
 	notify_stream.log \
 	test_inputs_*.at
 

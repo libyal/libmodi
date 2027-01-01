@@ -90,7 +90,12 @@ int libmodi_udif_resource_file_initialize(
 		 "%s: unable to clear resource file.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *resource_file );
+
+		*resource_file = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

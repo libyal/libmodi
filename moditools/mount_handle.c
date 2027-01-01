@@ -91,7 +91,12 @@ int mount_handle_initialize(
 		 "%s: unable to clear mount handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *mount_handle );
+
+		*mount_handle = NULL;
+
+		return( -1 );
 	}
 	if( mount_file_system_initialize(
 	     &( ( *mount_handle )->file_system ),
@@ -425,7 +430,8 @@ int mount_handle_close(
 
 			result = -1;
 		}
-/* TODO remove modi_handle from file system */
+		/* TODO remove modi_handle from file system
+		 */
 
 		if( libmodi_handle_close(
 		     modi_handle,
